@@ -148,6 +148,43 @@
   //   11-23 오후부터는 휴대폰(375px 이상)에서 메뉴 6개가 한 줄에 다 들어가 밀 필요가 없다.
   var box = nav.querySelector('.afn-links'); if (box) box.scrollLeft = 0;
 
+  // ── 에이블팜 채널 (인스타그램·유튜브·네이버 블로그) (2026-11-30 사용자 지시) ──
+  // 모든 페이지 맨 아래에 한 줄로 붙는다. 주소를 바꾸려면 CH 만 고친다.
+  // ※ 클래스 이름에 ad·ads·banner·sponsor·afc 를 쓰지 말 것 (광고 차단기가 숨긴다)
+  var CH = [
+    ['ig', '인스타그램', '@ablefarm.kr', 'https://www.instagram.com/ablefarm.kr/',
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="afnIg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#f9a23b"/><stop offset=".5" stop-color="#e1306c"/><stop offset="1" stop-color="#7b3fe4"/></linearGradient></defs><rect x="1" y="1" width="22" height="22" rx="6.5" fill="url(#afnIg)"/><rect x="6" y="6" width="12" height="12" rx="3.8" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="12" cy="12" r="2.9" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="16.4" cy="7.6" r="1.1" fill="#fff"/></svg>'],
+    ['yt', '유튜브', '에이농티비', 'https://www.youtube.com/channel/UCiVu-ZSDBsEALPg0Li2_gaw',
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="5" fill="#ff0033"/><path d="M10 8.6v6.8l5.8-3.4z" fill="#fff"/></svg>'],
+    ['bl', '네이버 블로그', '에이블팜 농사노트', 'https://blog.naver.com/ablefarm22',
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6" fill="#03c75a"/><path d="M7.2 6.5h3.1l3.4 5V6.5h3.1v11h-3.1l-3.4-5v5H7.2z" fill="#fff"/></svg>']
+  ];
+  var chcss = [
+    '.afn-ch{background:#16271c;color:#cfd8c8;font-family:"Pretendard",system-ui,-apple-system,"Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased;border-top:1px solid #2a3d2f}',
+    '.afn-ch *{box-sizing:border-box}',
+    '.afn-ch-in{max-width:1240px;margin:0 auto;padding:18px 40px;display:flex;align-items:center;gap:22px;flex-wrap:wrap}',
+    '.afn-ch-t{font-size:14px;font-weight:800;color:#fff;letter-spacing:-.01em}',
+    '.afn-ch-t small{display:block;font-size:12px;font-weight:500;color:#9fb09a;margin-top:2px}',
+    '.afn-ch-list{display:flex;gap:10px;flex-wrap:wrap;margin-left:auto}',
+    '.afn-ch a{display:flex;align-items:center;gap:9px;padding:8px 14px 8px 9px;border-radius:12px;background:#203628;border:1px solid #2f4a37;color:#fff;text-decoration:none;min-height:44px;transition:background .15s}',
+    '.afn-ch a:hover,.afn-ch a:focus-visible{background:#2b4734}',
+    '.afn-ch svg{width:28px;height:28px;flex:none;display:block}',
+    '.afn-ch b{display:block;font-size:13.5px;font-weight:800;line-height:1.2}',
+    '.afn-ch a small{display:block;font-size:11.5px;color:#a9b8a4;line-height:1.3}',
+    '@media (max-width:760px){.afn-ch-in{padding:16px 14px 88px;gap:12px}.afn-ch-list{margin-left:0;width:100%;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}',
+    '.afn-ch a{flex-direction:column;gap:5px;padding:10px 4px;text-align:center}}'
+  ].join('');
+  var chst = document.createElement('style'); chst.textContent = chcss; document.head.appendChild(chst);
+  var ch = document.createElement('div'); ch.className = 'afn-ch';
+  ch.innerHTML = '<div class="afn-ch-in"><div class="afn-ch-t">에이블팜 소식 받기<small>농사 정보 영상·사진·글을 채널에서 먼저 받아 보세요</small></div>' +
+    '<nav class="afn-ch-list" aria-label="에이블팜 채널">' + CH.map(function (x) {
+      return '<a class="afn-ch-' + x[0] + '" href="' + x[3] + '" target="_blank" rel="noopener" title="' + esc(x[1] + ' ' + x[2]) + ' (새 창)">' + x[4] + '<span><b>' + esc(x[1]) + '</b><small>' + esc(x[2]) + '</small></span></a>';
+    }).join('') + '</nav></div>';
+  // 이 스크립트는 <body> 맨 앞에서 돌기 때문에, 본문을 다 읽은 뒤에 맨 끝에 붙인다
+  // 홈페이지(index.html)는 화면을 스스로 그려서 맨 끝에 붙이면 엉뚱한 곳에 놓이므로, 홈페이지 바닥글 안에 같은 칸을 직접 넣어 두었다 (주소를 바꾸면 거기도 같이)
+  function putCh() { if (!isHome && !document.querySelector('.afn-ch')) document.body.appendChild(ch); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', putCh); else putCh();
+
   // ── 인증서 보기 창 (2026-11-26) ──────────────────────────────
   // data-cert="venture" 또는 "iso" 가 붙은 것을 누르면 열린다 (맨 위 메뉴 배지, 홈페이지 휴대폰 첫 화면 배지 공통)
   var CERTS = {
@@ -185,7 +222,7 @@
     cw.querySelector('h2').textContent = c.t; cw.querySelector('p').textContent = c.s;
     cw.querySelector('.afn-cert-tabs').innerHTML = c.tabs.length > 1 ? c.tabs.map(function (x, i) { return '<button type="button" data-t="' + i + '"' + (i === ti ? ' class="on"' : '') + '>' + esc(x[0]) + '</button>'; }).join('') : '';
     cw.querySelector('.afn-cert-lang').innerHTML = tab[1].length > 1 ? tab[1].map(function (x, i) { return '<button type="button" data-l="' + i + '"' + (i === li ? ' class="on"' : '') + '>' + esc(x[0]) + '</button>'; }).join('') : '';
-    var im = cw.querySelector('.afn-cert-img'); im.style.aspectRatio = cur === 'venture' ? '1240/1680' : '1240/1754'; im.src = src; // 그림이 오기 전에도 자리를 잡아 둔다 im.alt = '(주)에이블팜 ' + tab[0] + (pg[0] ? ' ' + pg[0] : '') + ' 인증서';
+    var im = cw.querySelector('.afn-cert-img'); im.style.aspectRatio = cur === 'venture' ? '1240/1680' : '1240/1754'; im.src = src; /* 그림이 오기 전에도 자리를 잡아 둔다 */ im.alt = '(주)에이블팜 ' + tab[0] + (pg[0] ? ' ' + pg[0] : '') + ' 인증서';
     cw.querySelector('.afn-cert-big').href = src;
   }
   function openCert(k) { if (!CERTS[k]) return; cur = k; ti = 0; li = 0; lastFocus = document.activeElement; drawCert(); closeAll(); cw.classList.add('open'); cw.scrollTop = 0; document.documentElement.style.overflow = 'hidden'; cw.querySelector('.afn-cert-x').focus(); }
