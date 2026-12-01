@@ -804,10 +804,16 @@
   html.paper #shModal .shx,
   html.paper #shModal .prbar{display:none !important}
 
-  html.paper .shmodal{position:static; display:block !important; padding:0; inset:auto; background:none}
+  /* 종이 폭(A4 210mm − 좌우 11mm)은 **바깥 틀**에 건다.
+     html2pdf 는 복제본의 폭으로 원본 #shModal 의 폭을 그대로 쓰고, 그릇은 A4 내부 폭으로
+     만든 뒤 넘치는 것을 잘라낸다. #shModal 이 화면 전체 폭이면 오른쪽이 잘린다. */
+  html.paper .shmodal{
+    position:static; display:block !important; inset:auto; background:none;
+    width:188mm; max-width:100%; margin:0 auto; padding:0;
+  }
   html.paper .shbox{
-    width:188mm; margin:0 auto; height:auto; max-height:none; display:block; overflow:visible;
-    border-radius:0; box-shadow:none;
+    width:100%; max-width:100%; margin:0; height:auto; max-height:none; display:block;
+    overflow:visible; border-radius:0; box-shadow:none;
   }
   html.paper #shModal .mh2{padding:0 0 9pt; background:none !important; color:var(--ink)}
   html.paper #shModal .mh2:after{display:none}
@@ -859,7 +865,8 @@
   html.paper #shModal .rk .qx{font-size:11pt}
 
   @media(max-width:760px){
-    html.paper .shbox{display:block; overflow:visible; width:188mm}
+    html.paper .shmodal{width:188mm}
+    html.paper .shbox{display:block; overflow:visible; width:100%}
     html.paper #shModal .ledger{min-width:0}
     html.paper #shModal .lwrap{overflow:visible}
   }
@@ -4300,7 +4307,9 @@ var SH = (function(){
     bits.push((from || to) ? ((from || '처음') + '_' + (to || '오늘')) : iso(new Date()));
     return bits.join('_').replace(/[\\/:*?"<>|]/g, '') + '.' + ext;
   }
-  function done(t){ paperOff(); busy(false); msg(t); setTimeout(function(){ msg(''); }, 4000); }
+  function done(t){
+    paperOff(); busy(false); msg(t); setTimeout(function(){ msg(''); }, 4000);
+  }
 
   function savePdf(){
     if (!D) return;
@@ -4310,7 +4319,7 @@ var SH = (function(){
       paperOn();
       html2pdf().set({
         filename: fileName('pdf'),
-        margin: [12, 11, 13, 11],
+        margin: [12, 10, 13, 10],   // 좌우에 2mm 여유 — 반올림으로 오른쪽이 잘리지 않게
         image: { type:'jpeg', quality:0.98 },
         html2canvas: { scale:2, backgroundColor:'#ffffff', useCORS:true },
         jsPDF: { unit:'mm', format:'a4', orientation:'portrait' },
