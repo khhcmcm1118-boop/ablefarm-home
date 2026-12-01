@@ -559,6 +559,314 @@
   #v-today .whatbar{margin-top:8px; padding:8px 11px; border-radius:10px; font-size:12.5px;
                     line-height:1.55; background:var(--b-bg); color:var(--c-b2)}
   #v-today #bulkBar.live{background:var(--v-bg); border-radius:12px; padding:9px 11px; margin:-9px -11px 14px}
+
+  /* ══════════════════ 재고 → 제품 상세 장부 창 ══════════════════
+     재고표에서 줄을 누르면 뜨는 창. 하루를 한 줄로 적고, 그날 들어온 것과 나간 것을
+     나란히 보여 준다. 창고·기간을 골라 보고, 고른 그대로 A4 PDF·그림으로 뽑는다.
+
+     이 화면의 규칙은 전부 #shModal 안으로 묶어 둔다 — 관제 다른 화면의 .chip·.who 같은
+     이름과 겹쳐서 엉뚱한 데가 깨지는 일을 막기 위해서다. */
+
+  .shmodal{
+    position:fixed; inset:0; display:none; align-items:center; justify-content:center;
+    z-index:80; padding:24px; background:rgba(30,27,57,.34);
+  }
+  .shmodal.open{display:flex}
+  .shbox{
+    background:#fff; border-radius:20px; width:min(1440px,97vw); height:94vh;
+    display:flex; flex-direction:column; box-shadow:0 24px 60px rgba(36,26,82,.3); overflow:hidden;
+  }
+
+  /* ── 머리 ── */
+  #shModal .mh2{
+    background:var(--rail-grad); color:#fff; padding:17px 28px;
+    display:flex; align-items:flex-start; gap:20px; position:relative; flex:0 0 auto;
+  }
+  #shModal .mh2:after{
+    content:''; position:absolute; right:150px; top:-60px; width:220px; height:220px; border-radius:50%;
+    background:radial-gradient(circle,rgba(167,139,250,.30),transparent 68%); pointer-events:none;
+  }
+  #shModal .pname{display:flex; align-items:baseline; gap:10px; font-size:26px; font-weight:800; letter-spacing:-.5px}
+  #shModal .psize{
+    font-size:13px; font-weight:700; letter-spacing:0; padding:4px 11px; border-radius:999px;
+    background:rgba(255,255,255,.18); color:#ede9fe;
+  }
+  #shModal .whpills{display:flex; gap:7px; flex-wrap:wrap; margin-top:10px}
+  #shModal .whpill{
+    font-size:13px; font-weight:700; padding:6px 13px; border-radius:999px;
+    background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.18); color:#e9e4ff;
+  }
+  #shModal .whpill b{color:#fff; margin-left:6px; font-variant-numeric:tabular-nums}
+  #shModal .whpill.zero{opacity:.45}
+  #shModal .hnow{text-align:right; flex:0 0 auto; margin-left:auto}
+  #shModal .hnow .hk{font-size:12px; font-weight:700; color:#c9bdf5; letter-spacing:.4px}
+  #shModal .hnow .hv{font-size:38px; font-weight:800; line-height:1.05; font-variant-numeric:tabular-nums; margin-top:2px}
+  #shModal .shx{
+    position:absolute; top:14px; right:14px; background:rgba(255,255,255,.16); border:0; color:#fff;
+    width:30px; height:30px; border-radius:9px; cursor:pointer; font-size:16px; font-weight:700;
+  }
+  #shModal .prbar{
+    flex:0 0 auto; align-self:flex-end; margin:0 44px 2px 6px;
+    display:flex; align-items:center; gap:7px; flex-wrap:wrap; justify-content:flex-end;
+  }
+  #shModal .prbtn{
+    cursor:pointer; background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.36); color:#fff;
+    border-radius:10px; padding:8px 14px; font-weight:700; font-size:13px; white-space:nowrap;
+  }
+  #shModal .prbtn:hover{background:rgba(255,255,255,.3)}
+  #shModal .prbtn.ghost{background:transparent; border-color:rgba(255,255,255,.22); color:#d7cdf7}
+  #shModal .prbtn:disabled{opacity:.5; cursor:default}
+  #shModal .prmsg{width:100%; text-align:right; font-size:11px; color:#cbbff5; min-height:14px}
+
+  /* ── 요약 띠 ── */
+  #shModal .strip{
+    display:grid; grid-template-columns:repeat(4,1fr); background:#faf9ff;
+    border-bottom:1px solid var(--line); flex:0 0 auto;
+  }
+  #shModal .st{padding:11px 28px; border-right:1px solid var(--line)}
+  #shModal .st:last-child{border-right:0}
+  #shModal .sk{font-size:12px; font-weight:700; color:var(--ink2); display:flex; align-items:center; gap:7px}
+  #shModal .sv{font-size:24px; font-weight:800; font-variant-numeric:tabular-nums; line-height:1.15; margin-top:2px}
+  #shModal .sv.sm{font-size:18px; padding:0; border:0; background:none}
+  #shModal .sv.qin{color:var(--c-g)} #shModal .sv.qout{color:var(--c-r)}
+  #shModal .ss{font-size:12px; color:var(--ink3); margin-top:1px}
+  #shModal i.sq{width:9px; height:9px; border-radius:3px; display:inline-block}
+  #shModal i.sq.g{background:var(--green)} #shModal i.sq.r{background:var(--red)}
+  #shModal i.sq.v{background:var(--violet)} #shModal i.sq.b{background:var(--blue)}
+
+  /* ── 도구 띠 ── */
+  #shModal .tools{
+    display:flex; align-items:center; gap:10px 20px; flex-wrap:wrap;
+    padding:10px 28px; border-bottom:1px solid var(--line); flex:0 0 auto; background:#fff;
+  }
+  #shModal .tgrp{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  #shModal .tgrp:last-child{margin-left:auto}
+  #shModal .tlabel{font-size:12px; font-weight:700; color:var(--ink3); flex:0 0 auto}
+  #shModal .shchips{display:flex; gap:7px; flex-wrap:wrap}
+  #shModal .shchip{
+    display:inline-block; padding:8px 16px; font-size:14px; font-weight:700; cursor:pointer;
+    border:1px solid var(--line); border-radius:999px; background:#fff; color:var(--ink2);
+  }
+  #shModal .shchip:hover{background:var(--hover)}
+  #shModal .shchip.on{background:var(--chip-grad); color:#fff; border-color:transparent}
+  #shModal .dt{
+    width:auto; padding:7px 10px; font-size:13px; font-weight:700; color:var(--ink);
+    border:1px solid var(--line); border-radius:10px; background:#fff;
+  }
+  #shModal .tilde{color:var(--ink3); font-weight:700}
+  #shModal .pmeta{display:none}
+
+  /* ── 장부 : 창이 아니라 표가 스스로 굴러간다 ── */
+  #shModal .mb{padding:0 28px 18px; flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden}
+  #shModal .lwrap{
+    border:1px solid var(--line); border-radius:14px; margin-top:16px; background:#fff;
+    flex:1; min-height:0; overflow:auto;
+  }
+  #shModal .ledger{width:100%; border-collapse:separate; border-spacing:0; font-size:15px}
+  #shModal .ledger thead th{
+    background:#f4f1ff; color:var(--ink2); font-size:12px; font-weight:800; letter-spacing:.4px;
+    padding:11px 14px; text-align:left; border-bottom:1px solid var(--line);
+    position:sticky; top:0; z-index:3; box-shadow:0 1px 0 var(--line), 0 6px 12px -8px rgba(36,26,82,.22);
+  }
+  #shModal .ledger thead th:first-child{border-top-left-radius:13px}
+  #shModal .ledger thead th:last-child{border-top-right-radius:13px}
+  #shModal .ledger tbody tr:last-child td:first-child{border-bottom-left-radius:13px}
+  #shModal .ledger tbody tr:last-child td:last-child{border-bottom-right-radius:13px}
+  #shModal .ledger th.hin{color:#15803d; background:#f1fbf4}
+  #shModal .ledger th.hout{color:#be123c; background:#fff5f6}
+  #shModal .ledger th.hbal{text-align:right}
+  #shModal .ledger th.hdate{width:112px}
+  #shModal .ledger td{padding:0; border-bottom:1px solid #eeebf9; vertical-align:middle; text-align:left}
+  #shModal .ledger tr:last-child td{border-bottom:0}
+  #shModal .ledger tbody tr:hover{background:none}
+
+  /* 날짜 칸 — 가는 흐름선 + 날짜 칩 */
+  #shModal .cdate{position:relative; width:112px; padding:12px 14px !important}
+  #shModal .cdate:before{content:''; position:absolute; left:28px; top:0; bottom:0; width:2px; background:#e0d8f6}
+  #shModal tr:first-of-type .cdate:before{top:50%}
+  #shModal .ledger tbody tr:last-child .cdate:before{bottom:50%}
+  #shModal .dot2{
+    position:absolute; left:23px; top:50%; margin-top:-6px; width:12px; height:12px; border-radius:50%;
+    background:#fff; border:3px solid var(--violet2); box-shadow:0 0 0 3px #fff;
+  }
+  #shModal .dot2.both{border-color:var(--amber)}
+  #shModal .dot2.inonly{border-color:var(--green)}
+  #shModal .dchip{margin-left:26px}
+  #shModal .dchip b{display:block; font-size:17px; font-weight:800; letter-spacing:-.3px}
+  #shModal .dchip span{font-size:11px; color:var(--ink3); font-weight:700}
+
+  #shModal .cin{background:#f7fdf9} #shModal .cout{background:#fffafb}
+  #shModal .cbal{background:#fbfaff; border-left:1px solid var(--line); text-align:right}
+  #shModal .ledger tbody tr:hover .cin{background:#eefaf2}
+  #shModal .ledger tbody tr:hover .cout{background:#fff3f5}
+  #shModal .ledger tbody tr:hover .cbal{background:#f6f3ff}
+
+  #shModal .cq{text-align:right; width:118px; padding:12px 14px !important}
+  #shModal .cw{padding:12px 14px !important}
+  #shModal .pill{
+    display:inline-block; padding:5px 13px; border-radius:999px; font-size:18px; font-weight:800;
+    font-variant-numeric:tabular-nums; letter-spacing:-.3px;
+  }
+  #shModal .pill.pin{background:#dcfce7; color:#15803d}
+  #shModal .pill.pout{background:#ffe4e6; color:#be123c}
+  #shModal .wline{font-size:14px; color:var(--ink); line-height:1.65}
+  #shModal .wline + .wline{margin-top:3px}
+  #shModal .wq{font-weight:800; font-variant-numeric:tabular-nums}
+  #shModal .wq.g{color:#15803d} #shModal .wq.r{color:#be123c}
+  #shModal .wline .who{font-size:11px; color:var(--ink3); font-weight:700; margin-left:4px}
+  #shModal .blank{color:#dcd7ef; font-size:15px}
+  #shModal .bal{font-size:19px; font-weight:800; font-variant-numeric:tabular-nums; padding:12px 14px; display:block}
+
+  /* 달 구분 줄 */
+  #shModal .mrow td{
+    background:linear-gradient(90deg,#efe9ff,#f7f4ff 60%,#fff) !important;
+    padding:10px 14px !important; border-bottom:1px solid var(--line);
+  }
+  #shModal .mrow .mtitle{font-size:14px; font-weight:800; color:#4c1d95; letter-spacing:.3px}
+  #shModal .mrow .mstat{font-size:12px; font-weight:700; color:var(--ink2); margin-left:14px}
+  #shModal .mrow .mstat b{font-variant-numeric:tabular-nums}
+
+  /* ── 바닥 : 많이 가져간 거래처 ── */
+  #shModal .foot{
+    flex:0 0 auto; display:flex; align-items:center; gap:14px; min-width:0;
+    padding:12px 28px 14px; border-top:1px solid var(--line); background:#faf9ff;
+  }
+  #shModal .fhead{font-size:13px; font-weight:800; color:var(--ink2); flex:0 0 auto; line-height:1.3; width:62px}
+  #shModal .ranks{display:flex; gap:10px; flex:1; min-width:0; overflow-x:auto; padding:2px 2px 6px}
+  #shModal .rk{
+    display:flex; align-items:center; gap:11px; padding:10px 13px; flex:0 0 228px;
+    border:1px solid var(--line); border-radius:13px; background:#fff;
+  }
+  #shModal .rk .no{
+    width:25px; height:25px; border-radius:8px; background:var(--v-bg); color:var(--c-v);
+    font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center; flex:0 0 auto;
+  }
+  #shModal .rk:first-child .no{background:var(--chip-grad); color:#fff}
+  #shModal .rk .nmx{flex:1; min-width:0}
+  #shModal .rk .nmx b{display:block; font-size:14px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  #shModal .rk .nmx span{font-size:11px; color:var(--ink3); font-weight:700}
+  #shModal .rk .qx{font-size:18px; font-weight:800; font-variant-numeric:tabular-nums; color:var(--c-r)}
+
+  /* ── 글자 크기 : 보통 / 크게(기본) / 아주 크게 ── */
+  #shModal .z0 .ledger{font-size:14px}
+  #shModal .z0 .cdate,#shModal .z0 .cq,#shModal .z0 .cw{padding:9px 13px !important}
+  #shModal .z0 .bal{font-size:16px; padding:9px 13px}
+  #shModal .z0 .dchip b{font-size:15px}
+  #shModal .z0 .pill{font-size:16px; padding:4px 11px}
+  #shModal .z0 .wline{font-size:13px}
+
+  #shModal .z2 .ledger{font-size:17px}
+  #shModal .z2 .cdate,#shModal .z2 .cq,#shModal .z2 .cw{padding:17px 16px !important}
+  #shModal .z2 .ledger thead th{font-size:14px; padding:14px 16px}
+  #shModal .z2 .bal{font-size:25px; padding:17px 16px}
+  #shModal .z2 .dchip b{font-size:21px} #shModal .z2 .dchip span{font-size:12px}
+  #shModal .z2 .pill{font-size:23px; padding:6px 15px}
+  #shModal .z2 .wline{font-size:16px; line-height:1.7}
+  #shModal .z2 .wline .who{font-size:12px}
+  #shModal .z2 .mrow .mtitle{font-size:16px} #shModal .z2 .mrow .mstat{font-size:13px}
+  #shModal .z2 .ledger th.hdate,#shModal .z2 .cdate{width:128px}
+
+  /* ── 좁은 화면 : 창 전체가 한 장으로 굴러가고, 표만 옆으로 민다 ── */
+  @media(max-width:760px){
+    .shmodal{padding:0}
+    .shbox{width:100vw; height:100vh; max-height:100vh; border-radius:0; display:block; overflow:auto}
+    #shModal .mh2{flex-direction:column; align-items:stretch; gap:10px; padding:16px 18px}
+    #shModal .pname{font-size:22px}
+    #shModal .hnow{text-align:left; margin-left:0; display:flex; align-items:baseline; gap:10px}
+    #shModal .hnow .hv{font-size:32px}
+    #shModal .prbar{margin:0; align-self:flex-start; justify-content:flex-start}
+    #shModal .shx{top:12px; right:12px}
+    #shModal .strip{grid-template-columns:1fr 1fr}
+    #shModal .st{padding:12px 18px; border-bottom:1px solid var(--line)}
+    #shModal .st:nth-child(2n){border-right:0}
+    #shModal .sv{font-size:22px} #shModal .sv.sm{font-size:17px}
+    #shModal .tools{gap:9px 14px; padding:11px 18px}
+    #shModal .tgrp{width:100%}
+    #shModal .tgrp:last-child{margin-left:0}
+    #shModal .mb{display:block; overflow:visible; padding:0 14px 14px}
+    #shModal .lwrap{margin-top:14px; overflow-x:auto; overflow-y:visible; height:auto}
+    #shModal .ledger{min-width:780px}
+    #shModal .ledger thead th{position:static}
+    #shModal .foot{padding:10px 14px 12px; gap:10px}
+    #shModal .fhead{width:54px; font-size:12px}
+    #shModal .rk{flex:0 0 200px}
+  }
+
+  /* ══════ 「종이 모양」 — 인쇄할 때도, A4 PDF·그림으로 뽑을 때도 ══════
+     여백은 **이름 붙인 쪽**에만 건다. 전역 @page 를 또 쓰면 473행
+     @page{margin:0} 을 덮어써서 정산내역서가 장마다 빈 장을 하나씩 더 뱉는다. */
+  @page ledger{ size:A4 portrait; margin:12mm 11mm 13mm }
+  html.paper .shbox{page:ledger}
+  html.paper, html.paper body{background:#fff}
+  html.paper *{ -webkit-print-color-adjust:exact; print-color-adjust:exact }
+  html.paper #login, html.paper #app, html.paper #modal, html.paper #toast{display:none !important}
+  html.paper #shModal .tools,
+  html.paper #shModal .shx,
+  html.paper #shModal .prbar{display:none !important}
+
+  html.paper .shmodal{position:static; display:block !important; padding:0; inset:auto; background:none}
+  html.paper .shbox{
+    width:188mm; margin:0 auto; height:auto; max-height:none; display:block; overflow:visible;
+    border-radius:0; box-shadow:none;
+  }
+  html.paper #shModal .mh2{padding:0 0 9pt; background:none !important; color:var(--ink)}
+  html.paper #shModal .mh2:after{display:none}
+  html.paper #shModal .pname{font-size:18pt; color:var(--ink)}
+  html.paper #shModal .psize{background:#ece9f8; color:#4c1d95}
+  html.paper #shModal .whpill{background:#f4f1ff; border-color:#ddd5f5; color:var(--ink2)}
+  html.paper #shModal .whpill b{color:var(--ink)}
+  html.paper #shModal .hnow .hk{color:var(--ink2)}
+  html.paper #shModal .hnow .hv{font-size:24pt; color:var(--ink)}
+
+  html.paper #shModal .strip{border:1px solid var(--line); border-radius:6pt; background:#faf9ff}
+  html.paper #shModal .st{padding:7pt 10pt}
+  html.paper #shModal .sv{font-size:14pt}
+  html.paper #shModal .sv.sm{font-size:11pt}
+  html.paper #shModal .ss{font-size:7.5pt}
+
+  html.paper #shModal .pmeta{
+    display:block; margin:9pt 0 0; padding:5pt 0; font-size:9pt; color:var(--ink2);
+    border-top:1px solid var(--line); border-bottom:1px solid var(--line);
+  }
+  html.paper #shModal .pmeta b{color:var(--ink)}
+
+  html.paper #shModal .mb{display:block; overflow:visible; padding:0; min-height:0}
+  html.paper #shModal .lwrap{overflow:visible; height:auto; flex:none; border:0; border-radius:0; margin-top:7pt}
+  html.paper #shModal .ledger{font-size:9pt; min-width:0}
+  html.paper #shModal .ledger thead{display:table-header-group}   /* 쪽이 넘어가도 머리글을 다시 찍는다 */
+  html.paper #shModal .ledger thead th{position:static; box-shadow:none; font-size:7.5pt; padding:5pt 6pt; border-radius:0}
+  html.paper #shModal .ledger tr{break-inside:avoid; page-break-inside:avoid}
+  html.paper #shModal .cdate, html.paper #shModal .cq, html.paper #shModal .cw{padding:5pt 6pt !important}
+  html.paper #shModal .cdate:before, html.paper #shModal .dot2{display:none}
+  html.paper #shModal .dchip{margin-left:0}
+  html.paper #shModal .dchip b{font-size:10pt} html.paper #shModal .dchip span{font-size:7pt}
+  html.paper #shModal .pill{font-size:10pt; padding:2pt 7pt}
+  html.paper #shModal .wline{font-size:8.5pt; line-height:1.45}
+  html.paper #shModal .wline .who{font-size:7pt}
+  html.paper #shModal .bal{font-size:11pt; padding:5pt 6pt}
+  html.paper #shModal .mrow td{padding:4pt 6pt !important}
+  html.paper #shModal .mrow .mtitle{font-size:9pt} html.paper #shModal .mrow .mstat{font-size:7.5pt}
+
+  html.paper #shModal .foot{
+    display:block; padding:9pt 0 0; margin-top:7pt; background:none;
+    border-top:1px solid var(--line); break-inside:avoid; page-break-inside:avoid;
+  }
+  html.paper #shModal .fhead{width:auto; font-size:9.5pt; margin-bottom:5pt}
+  html.paper #shModal .ranks{display:flex; flex-wrap:wrap; gap:5pt; overflow:visible; padding:0}
+  html.paper #shModal .rk{flex:0 0 31%; padding:5pt 7pt; border-radius:5pt}
+  html.paper #shModal .rk .nmx b{font-size:9pt}
+  html.paper #shModal .rk .nmx span{font-size:7pt}
+  html.paper #shModal .rk .qx{font-size:11pt}
+
+  @media(max-width:760px){
+    html.paper .shbox{display:block; overflow:visible; width:188mm}
+    html.paper #shModal .ledger{min-width:0}
+    html.paper #shModal .lwrap{overflow:visible}
+  }
+
+  /* 재고표 — 누를 수 있는 줄이라는 걸 알려 준다 */
+  #stockTable tbody tr{cursor:pointer}
+  #stockTable tbody tr:hover{background:var(--picked)}
 </style>
 </head>
 <body>
@@ -963,6 +1271,99 @@
 
 <div class="drawer" id="drawer"><div class="panel" id="drawerPanel"></div></div>
 <div id="modal"></div>
+
+<!-- ───────── 재고 → 제품 상세 장부 창 ───────── -->
+<div class="shmodal" id="shModal">
+  <div class="shbox" id="shBox">
+
+    <div class="mh2">
+      <button class="shx" id="shClose">✕</button>
+      <div>
+        <div class="pname"><span id="shName">—</span><span class="psize" id="shSizeTag">—</span></div>
+        <div class="whpills" id="shWhPills"></div>
+      </div>
+      <div class="hnow">
+        <div class="hk">현재 재고</div>
+        <div class="hv" id="shNow">—</div>
+      </div>
+      <div class="prbar">
+        <button class="prbtn" id="shPdf" title="A4 세로 PDF 파일로 바로 내려받습니다">A4 PDF</button>
+        <button class="prbtn" id="stkPng" title="화면 그대로 PNG 그림 파일로 내려받습니다">그림 저장</button>
+        <button class="prbtn ghost" id="stkPrint" title="인쇄 창을 엽니다. 쪽마다 머리글이 다시 찍히고 글자도 그대로 남습니다">인쇄</button>
+        <div class="prmsg" id="shMsg"></div>
+      </div>
+    </div>
+
+    <div class="strip">
+      <div class="st">
+        <div class="sk"><i class="sq g"></i><span id="shInK">총 입고</span></div>
+        <div class="sv qin" id="shIn">—</div>
+        <div class="ss" id="shInSub">—</div>
+      </div>
+      <div class="st">
+        <div class="sk"><i class="sq r"></i><span id="shOutK">총 출고</span></div>
+        <div class="sv qout" id="shOut">—</div>
+        <div class="ss" id="shOutSub">—</div>
+      </div>
+      <div class="st">
+        <div class="sk"><i class="sq v"></i>움직인 날</div>
+        <div class="sv" id="shDays">—</div>
+        <div class="ss" id="shDaysSub">—</div>
+      </div>
+      <div class="st">
+        <div class="sk"><i class="sq b"></i>마지막 움직임</div>
+        <div class="sv sm" id="shLast">—</div>
+        <div class="ss" id="shLastSub">—</div>
+      </div>
+    </div>
+
+    <div class="tools">
+      <div class="tgrp">
+        <span class="tlabel">창고</span>
+        <div class="shchips" id="shWhChips"></div>
+      </div>
+      <div class="tgrp">
+        <span class="tlabel">기간</span>
+        <div class="shchips" id="shRange">
+          <span class="shchip on" data-r="all">전체</span>
+          <span class="shchip" data-r="1">최근 1개월</span>
+          <span class="shchip" data-r="3">최근 3개월</span>
+        </div>
+        <input type="date" class="dt" id="shFrom"><span class="tilde">~</span><input type="date" class="dt" id="shTo">
+        <button class="btn sm" id="shClear" style="display:none">기간 지우기</button>
+      </div>
+      <div class="tgrp">
+        <span class="tlabel">글자</span>
+        <div class="shchips" id="shSize">
+          <span class="shchip" data-z="0">보통</span>
+          <span class="shchip on" data-z="1">크게</span>
+          <span class="shchip" data-z="2">아주 크게</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="mb">
+      <div class="pmeta" id="shPMeta"></div>
+      <div class="lwrap">
+        <table class="ledger">
+          <thead><tr>
+            <th class="hdate">날짜</th>
+            <th class="hin" colspan="2"><i class="sq g"></i> 들어옴</th>
+            <th class="hout" colspan="2"><i class="sq r"></i> 나감</th>
+            <th class="hbal">잔량</th>
+          </tr></thead>
+          <tbody id="shDaily"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="foot">
+      <div class="fhead">많이 가져간 거래처</div>
+      <div class="ranks" id="shTop"></div>
+    </div>
+
+  </div>
+</div>
 <div id="dlvBack"><div id="dlvBox">
   <div class="hd"><h3>🚚 농협배송정보등록</h3>
     <div class="tiny muted" id="dlvSub"></div></div>
@@ -2403,12 +2804,18 @@ function renderStock(){
     '<thead><tr><th>제품</th>' + d.warehouses.map(function(w){ return '<th class="num">' + esc(w) + '</th>'; }).join('') +
     '<th class="num">합계</th></tr></thead><tbody>' +
     (rows.length ? rows.map(function(r){
-      return '<tr><td>' + esc(r.prod) + ' <span class="muted tiny">' + esc(r.size) + '</span></td>' +
+      return '<tr data-prod="' + esc(r.prod) + '" data-size="' + esc(r.size) + '" title="누르면 입고일과 일자별 출고를 봅니다">' +
+        '<td>' + esc(r.prod) + ' <span class="muted tiny">' + esc(r.size) + '</span></td>' +
         d.warehouses.map(function(w){
           var v = r.wh[w].left;
           return '<td class="num' + (v < 0 ? ' neg' : '') + '">' + num(v) + '</td>';
         }).join('') + '<td class="num"><b>' + num(r.total) + '</b></td></tr>';
     }).join('') : '<tr><td class="muted">자료가 없습니다.</td></tr>') + '</tbody>';
+
+  /* 줄을 누르면 그 제품의 입·출고 장부를 연다 */
+  $$('#stockTable tbody tr[data-prod]').forEach(function(tr){
+    tr.addEventListener('click', function(){ SH.open(tr.dataset.prod, tr.dataset.size); });
+  });
 }
 function addInItem(){ S.inItems.push({ prod:'', size:'', qty:'' }); renderInItems(); }
 function prodOptions(sel){
@@ -3641,6 +4048,327 @@ if (saved){ S.token = saved; start(); } else { initLogin(); }
     if (!T.shipDate){ T.shipDate = ymd(new Date()); T.shipTo = T.shipDate; }
     loadShip();
   };
+})();
+
+/* ═══════════════ 재고 → 제품 상세 장부 창 ═══════════════
+   재고표에서 줄을 누르면 그 제품의 입·출고를 하루 한 줄로 보여 준다.
+   숫자는 서버(api_stockHistory)가 재고표와 **똑같은 계산**으로 내려준다 —
+   입고 + 주문(취소·재고없음 제외) + 창고 간 이동. 그래야 맨 아래 잔량이 현재고와 맞는다.
+
+   이름이 전부 sh… 로 시작하는 건 관제 다른 화면과 겹치지 않게 하려는 것이다. */
+var SH = (function(){
+  var D = null;              // 서버가 준 장부
+  var wh = '', from = '', to = '';
+  var DOW = ['일','월','화','수','목','금','토'];
+
+  function dow(d){ return DOW[new Date(d + 'T00:00:00').getDay()]; }
+  function iso(dt){
+    return dt.getFullYear() + '-' + ('0' + (dt.getMonth() + 1)).slice(-2) + '-' + ('0' + dt.getDate()).slice(-2);
+  }
+  function md(d){ return d.slice(5).replace('-', '월 ') + '일'; }
+  function msg(t){ $('#shMsg').textContent = t || ''; }
+  function busy(on){ ['shPdf','stkPng','stkPrint'].forEach(function(id){ $('#' + id).disabled = on; }); }
+
+  /* ── 창 열기 ── */
+  function open(prod, size){
+    msg(''); wh = ''; from = ''; to = '';
+    $('#shName').textContent = prod;
+    $('#shSizeTag').textContent = size;
+    $('#shNow').textContent = '…';
+    $('#shWhPills').innerHTML = '';
+    $('#shDaily').innerHTML = '<tr><td colspan="6" style="padding:28px; text-align:center; color:var(--ink3)">불러오는 중…</td></tr>';
+    $('#shTop').innerHTML = '';
+    $('#shModal').classList.add('open');
+
+    call('api_stockHistory', S.token, prod, size).then(function(d){
+      D = d;
+      $('#shNow').textContent = num(d.now);
+      $('#shWhPills').innerHTML = d.warehouses.map(function(w){
+        return '<span class="whpill' + (d.wh[w] ? '' : ' zero') + '">' + esc(w) + '<b>' + num(d.wh[w]) + '</b></span>';
+      }).join('');
+
+      /* 창고 거르개 — 움직인 적 있는 창고만 */
+      $('#shWhChips').innerHTML = '<span class="shchip on" data-w="">전체</span>' +
+        d.warehouses.filter(function(w){ return d.rows.some(function(r){ return r.w === w; }); })
+         .map(function(w){ return '<span class="shchip" data-w="' + esc(w) + '">' + esc(w) + '</span>'; }).join('');
+      $$('#shWhChips .shchip').forEach(function(ch){
+        ch.addEventListener('click', function(){
+          wh = ch.dataset.w;
+          $$('#shWhChips .shchip').forEach(function(c){ c.className = 'shchip' + (c === ch ? ' on' : ''); });
+          render();
+        });
+      });
+
+      /* 기간 — 자료가 있는 날짜 안으로만 고르게 */
+      if (d.rows.length){
+        $('#shFrom').min = $('#shTo').min = d.rows[0].d;
+        $('#shFrom').max = $('#shTo').max = d.rows[d.rows.length - 1].d;
+      }
+      $('#shFrom').value = ''; $('#shTo').value = '';
+      rangeChip('all');
+      render();
+    }).catch(function(e){
+      $('#shDaily').innerHTML = '<tr><td colspan="6" style="padding:28px; text-align:center; color:var(--c-r)">' +
+        esc(e.message) + '</td></tr>';
+    });
+  }
+  function close(){ $('#shModal').classList.remove('open'); }
+
+  function rangeChip(key){
+    $$('#shRange .shchip').forEach(function(c){ c.className = 'shchip' + (c.dataset.r === key ? ' on' : ''); });
+    $('#shClear').style.display = (key === 'all') ? 'none' : '';
+  }
+  function setMonths(n){
+    var t = new Date(), f = new Date();
+    f.setMonth(f.getMonth() - n);
+    from = iso(f); to = iso(t);
+    $('#shFrom').value = from; $('#shTo').value = to;
+    rangeChip(String(n)); render();
+  }
+  function clearRange(){
+    from = ''; to = '';
+    $('#shFrom').value = ''; $('#shTo').value = '';
+    rangeChip('all'); render();
+  }
+
+  /* ── 고른 창고·기간으로 다시 그린다 ──
+     잔량은 「기간」이 아니라 장부 전체로 계산한다. 끝 날짜를 당겨 잡아도
+     그 날의 진짜 재고가 나와야 하기 때문이다. */
+  function render(){
+    if (!D) return;
+    var rows = D.rows.filter(function(r){ return !wh || r.w === wh; });
+
+    var days = {};
+    rows.forEach(function(r){
+      if (!days[r.d]) days[r.d] = { d:r.d, inQ:0, outQ:0, ins:[], outs:[] };
+      var k = days[r.d];
+      if (r.t === 'in'){ k.inQ += r.q; k.ins.push(r); } else { k.outQ += r.q; k.outs.push(r); }
+    });
+    var full = Object.keys(days).sort().map(function(d){ return days[d]; });
+
+    var end = wh ? (D.wh[wh] || 0) : D.now;
+    var moved = full.reduce(function(s, k){ return s + k.inQ - k.outQ; }, 0);
+    var bal = end - moved;
+    full.forEach(function(k){ bal += k.inQ - k.outQ; k.bal = bal; });
+
+    var list = full.filter(function(k){ return (!from || k.d >= from) && (!to || k.d <= to); });
+    var picked = from || to;
+
+    var ins = [], outs = [], inSum = 0, outSum = 0;
+    list.forEach(function(k){
+      inSum += k.inQ; outSum += k.outQ;
+      ins = ins.concat(k.ins); outs = outs.concat(k.outs);
+    });
+    var last = list.length ? list[list.length - 1] : null;
+    var lastRow = last ? (last.outs.length ? last.outs[last.outs.length - 1] : last.ins[last.ins.length - 1]) : null;
+
+    $('#shInK').textContent = picked ? '기간 입고' : '총 입고';
+    $('#shOutK').textContent = picked ? '기간 출고' : '총 출고';
+    $('#shIn').textContent = '+' + num(inSum);
+    $('#shInSub').textContent = ins.length ? (ins.length + '번 · 첫 입고 ' + md(ins[0].d)) : '들어온 기록 없음';
+    $('#shOut').textContent = '−' + num(outSum);
+    var sold = outs.filter(function(r){ return !r.mv; });   // 창고 이동은 거래처가 아니다
+    $('#shOutSub').textContent = outs.length
+      ? (outs.length + '번 · 거래처 ' +
+         Object.keys(sold.reduce(function(a, r){ a[r.c || '-'] = 1; return a; }, {})).length + '곳')
+      : '나간 기록 없음';
+    $('#shDays').textContent = list.length;
+    $('#shDaysSub').textContent = list.length ? (list[0].d.slice(5) + ' ~ ' + list[list.length - 1].d.slice(5)) : '';
+    $('#shLast').textContent = last ? md(last.d) : '—';
+    $('#shLastSub').textContent = lastRow
+      ? ((lastRow.t === 'in' ? '입고 ' : '출고 ') + num(lastRow.q) + (lastRow.c ? ' · ' + lastRow.c : '')) : '';
+
+    $('#shPMeta').innerHTML =
+      '<b>' + esc(D.p) + ' ' + esc(D.s) + '</b> &nbsp;·&nbsp; ' +
+      '<b>창고</b> ' + esc(wh || '전체') + ' &nbsp;·&nbsp; ' +
+      '<b>기간</b> ' + esc(picked ? ((from || '처음') + ' ~ ' + (to || '오늘')) : '전체') + ' &nbsp;·&nbsp; ' +
+      '<b>움직인 날</b> ' + list.length + '일 &nbsp;·&nbsp; ' +
+      '<b>들어옴</b> +' + num(inSum) + ' &nbsp;·&nbsp; <b>나감</b> −' + num(outSum) + ' &nbsp;·&nbsp; ' +
+      '<b>현재 재고</b> ' + num(end) + ' &nbsp;·&nbsp; 뽑은 날 ' + iso(new Date());
+
+    table(list); rank(outs);
+  }
+
+  /* 하루를 한 줄로 — 그날 들어온 것과 나간 것을 같은 줄에 */
+  function table(list){
+    var mSum = {};
+    list.forEach(function(k){
+      var m = k.d.slice(0, 7);
+      if (!mSum[m]) mSum[m] = { i:0, o:0 };
+      mSum[m].i += k.inQ; mSum[m].o += k.outQ;
+    });
+
+    var lastM = '', html = '';
+    list.slice().reverse().forEach(function(k){
+      var m = k.d.slice(0, 7);
+      if (m !== lastM){
+        lastM = m;
+        var s = mSum[m];
+        html += '<tr class="mrow"><td colspan="6">' +
+          '<span class="mtitle">' + Number(m.slice(5)) + '월</span>' +
+          (s.i ? '<span class="mstat"><i class="sq g"></i> 들어옴 <b>+' + num(s.i) + '</b></span>' : '') +
+          (s.o ? '<span class="mstat"><i class="sq r"></i> 나감 <b>−' + num(s.o) + '</b></span>' : '') +
+          '</td></tr>';
+      }
+      var cls = k.inQ && k.outQ ? ' both' : (k.inQ ? ' inonly' : '');
+      var insH = k.ins.map(function(r){
+        return '<div class="wline">' + esc(r.w) + ' <span class="wq g">' + num(r.q) + '</span>' +
+          (r.c ? '<span class="who">' + esc(r.c) + '</span>' : '') +
+          (r.who ? '<span class="who">' + esc(r.who) + '</span>' : '') + '</div>'; }).join('');
+      var outsH = k.outs.map(function(r){
+        return '<div class="wline">' + esc(r.c || '(미기재)') + ' <span class="wq r">' + num(r.q) + '</span>' +
+          (r.who ? '<span class="who">' + esc(r.who) + '</span>' : '') + '</div>'; }).join('');
+      var blank = '<span class="blank">—</span>';
+
+      html += '<tr>' +
+        '<td class="cdate"><span class="dot2' + cls + '"></span>' +
+          '<div class="dchip"><b>' + esc(k.d.slice(5)) + '</b><span>' + dow(k.d) + '요일</span></div></td>' +
+        '<td class="cq cin">' + (k.inQ
+          ? '<span class="pill ' + (k.inQ < 0 ? 'pout' : 'pin') + '">' + (k.inQ < 0 ? '−' : '+') + num(Math.abs(k.inQ)) + '</span>'
+          : blank) + '</td>' +
+        '<td class="cw cin">' + (insH || blank) + '</td>' +
+        '<td class="cq cout">' + (k.outQ ? '<span class="pill pout">−' + num(k.outQ) + '</span>' : blank) + '</td>' +
+        '<td class="cw cout">' + (outsH || blank) + '</td>' +
+        '<td class="cbal"><span class="bal">' + num(k.bal) + '</span></td></tr>';
+    });
+
+    $('#shDaily').innerHTML = html ||
+      '<tr><td colspan="6" style="padding:28px; text-align:center; color:var(--ink3)">고른 기간에 움직인 기록이 없습니다.</td></tr>';
+  }
+
+  /* 많이 가져간 거래처 — 고른 창고·기간 안에서만.
+     창고끼리 옮긴 건 거래처가 아니므로 뺀다 (회사 안에서 자리만 바뀐 것이다). */
+  function rank(outs){
+    var agg = {};
+    outs.filter(function(r){ return !r.mv; }).forEach(function(r){
+      var k = r.c || '(미기재)';
+      if (!agg[k]) agg[k] = { n:0, q:0, last:'' };
+      agg[k].n++; agg[k].q += r.q; if (r.d > agg[k].last) agg[k].last = r.d;
+    });
+    var top = Object.keys(agg).map(function(k){ return { k:k, v:agg[k] }; })
+      .sort(function(a, b){ return b.v.q - a.v.q; }).slice(0, 8);
+    $('#shTop').innerHTML = top.length ? top.map(function(x, i){
+      return '<div class="rk"><div class="no">' + (i + 1) + '</div>' +
+        '<div class="nmx"><b>' + esc(x.k) + '</b><span>' + x.v.n + '번 · 마지막 ' +
+        esc(x.v.last.slice(5)) + '</span></div><div class="qx">' + num(x.v.q) + '</div></div>';
+    }).join('') : '<div class="rk"><div class="nmx"><b>나간 기록이 없습니다</b></div></div>';
+  }
+
+  /* ── 글자 크기 — 고른 값은 기억해 둔다 ── */
+  var ZOOM = ['z0','z1','z2'];
+  function setZoom(z){
+    var box = $('#shBox');
+    ZOOM.forEach(function(c){ box.classList.remove(c); });
+    box.classList.add(ZOOM[z]);
+    $$('#shSize .shchip').forEach(function(c){ c.className = 'shchip' + (Number(c.dataset.z) === z ? ' on' : ''); });
+    try { localStorage.setItem('shZoom', z); } catch(e){}
+  }
+
+  /* ── A4 PDF · 그림 · 인쇄 ──
+     셋 다 같은 「종이 모양」(html.paper)으로 갈아입힌 뒤 뽑는다. */
+  function paperOn(){ document.documentElement.classList.add('paper'); }
+  function paperOff(){ document.documentElement.classList.remove('paper'); }
+  /* Ctrl+P 로 직접 눌러도 같은 모양으로 나가게 한다. 단 **장부 창이 열려 있을 때만** —
+     아무 때나 걸면 정산내역서 인쇄(#stPrint)까지 가로채 빈 장부 틀이 찍힌다. */
+  window.addEventListener('beforeprint', function(){
+    if ($('#shModal').classList.contains('open')) paperOn();
+  });
+  window.addEventListener('afterprint', paperOff);
+
+  var LIB = {
+    pdf: { url:'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js', has:'html2pdf',    p:null },
+    png: { url:'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',      has:'html2canvas', p:null }
+  };
+  function lib(kind){
+    var L = LIB[kind];
+    if (window[L.has]) return Promise.resolve(true);
+    if (L.p) return L.p;
+    L.p = new Promise(function(done){
+      var s = document.createElement('script');
+      s.src = L.url;
+      s.onload = function(){ done(!!window[L.has]); };
+      s.onerror = function(){ L.p = null; done(false); };
+      document.head.appendChild(s);
+    });
+    return L.p;
+  }
+  var NO_NET = '인터넷이 막혀 저장 도구를 못 불러왔습니다.\n「인쇄」를 눌러 「PDF로 저장」을 고르면 같은 A4 파일을 받습니다.';
+
+  function fileName(ext){
+    var bits = [D.p, D.s];
+    if (wh) bits.push(wh);
+    bits.push((from || to) ? ((from || '처음') + '_' + (to || '오늘')) : iso(new Date()));
+    return bits.join('_').replace(/[\\/:*?"<>|]/g, '') + '.' + ext;
+  }
+  function done(t){ paperOff(); busy(false); msg(t); setTimeout(function(){ msg(''); }, 4000); }
+
+  function savePdf(){
+    if (!D) return;
+    busy(true); msg('PDF 만드는 중…');
+    lib('pdf').then(function(ok){
+      if (!ok){ busy(false); msg(''); alert(NO_NET); return; }
+      paperOn();
+      html2pdf().set({
+        filename: fileName('pdf'),
+        margin: [12, 11, 13, 11],
+        image: { type:'jpeg', quality:0.98 },
+        html2canvas: { scale:2, backgroundColor:'#ffffff', useCORS:true },
+        jsPDF: { unit:'mm', format:'a4', orientation:'portrait' },
+        pagebreak: { mode:['css','legacy'], avoid:['tr','.rk','.foot'] }
+      }).from($('#shModal')).save()
+        .then(function(){ done('PDF 를 내려받았습니다.'); })
+        .catch(function(e){ done(''); alert('PDF 로 뽑다가 막혔습니다: ' + e); });
+    });
+  }
+
+  function savePng(){
+    if (!D) return;
+    busy(true); msg('그림 만드는 중…');
+    lib('png').then(function(ok){
+      if (!ok){ busy(false); msg(''); alert(NO_NET); return; }
+      paperOn();
+      html2canvas($('#shBox'), { scale:2, backgroundColor:'#ffffff', useCORS:true })
+        .then(function(cv){
+          var a = document.createElement('a');
+          a.download = fileName('png');
+          a.href = cv.toDataURL('image/png');
+          a.click();
+          done('그림을 내려받았습니다.');
+        })
+        .catch(function(e){ done(''); alert('그림으로 뽑다가 막혔습니다: ' + e); });
+    });
+  }
+
+  /* ── 단추 달기 ── */
+  $('#shClose').addEventListener('click', close);
+  $('#shModal').addEventListener('click', function(e){ if (e.target === this) close(); });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && $('#shModal').classList.contains('open')) close();
+  });
+  $$('#shRange .shchip').forEach(function(c){
+    c.addEventListener('click', function(){
+      if (c.dataset.r === 'all') clearRange(); else setMonths(Number(c.dataset.r));
+    });
+  });
+  function typed(){
+    from = $('#shFrom').value; to = $('#shTo').value;
+    rangeChip(from || to ? '직접' : 'all'); render();
+  }
+  $('#shFrom').addEventListener('change', typed);
+  $('#shTo').addEventListener('change', typed);
+  $('#shClear').addEventListener('click', clearRange);
+  $$('#shSize .shchip').forEach(function(c){
+    c.addEventListener('click', function(){ setZoom(Number(c.dataset.z)); });
+  });
+  $('#stkPrint').addEventListener('click', function(){ window.print(); });
+  $('#shPdf').addEventListener('click', savePdf);
+  $('#stkPng').addEventListener('click', savePng);
+
+  var z = 1;
+  try { var v = localStorage.getItem('shZoom'); if (v !== null) z = Number(v); } catch(e){}
+  setZoom(z);
+
+  return { open: open, close: close };
 })();
 </script>
 </body>
