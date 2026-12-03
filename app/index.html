@@ -1294,7 +1294,9 @@ var S = {
   token: LS.get('af_token'),
   me: null, custs: [], prods: [], prices: {}, hist: {}, warehouses: [], alerts: [], reps: [], nhs: [],
   cust: null, items: [], wh: '', rep: '', inWh: '', deliveryTouched: false,
-  inItems: [], view: '', shipDate: '', shipTo: '', ship: null, filter: 'all', lastLoad: 0, stock: null,
+  inItems: [], view: '', shipDate: '', shipTo: '', ship: null, filter: 'all', lastLoad: 0,
+  stock: null,        // 납작한 지도 「창고|제품|규격 → 수량」 — 재고 경고가 읽는다
+  stockView: null,    // api_stock 응답 그대로 — 재고 화면이 읽는다
   picked: {}, bell: false, seen: null,
   moveItems: [], moveTo: '', moveWh: '', moves: null,
   closeDate: '', closeRep: '', close: null,
@@ -1805,11 +1807,30 @@ function renderNhList(q){
   var box = $('#nhList'), hint = $('#nhHint');
   var all = S.nhs || [];
   if (!all.length){ box.classList.add('hidden'); hint.classList.add('hidden'); return; }
-  if (!q){ box.classList.add('hidden'); hint.classList.add('hidden'); return; }
 
-  var list = all.filter(function(n){ return n.name.indexOf(q) !== -1; });
+  /* 두 글자부터 찾는다 — 목록이 2,700곳이 넘어 한 글자로는 너무 많이 뜬다 (2026-11-26) */
+  if (q.length < 2){
+    box.classList.add('hidden');
+    if (q.length === 1){
+      hint.textContent = '한 글자만 더 치면 농협 목록이 뜹니다.';
+      hint.classList.remove('hidden');
+    } else hint.classList.add('hidden');
+    return;
+  }
+
+  /* 띄어쓰기·괄호·가운뎃점은 빼고 견준다. 중간에 들어 있어도 찾아 준다 —
+     「진잠」 을 치면 「대전진잠농협」 이, 「갈산 농협」 을 쳐도 「갈산농협농재자재마트」 가 나온다. */
+  var nkey = function(s){ return String(s || '').replace(/[\s()·.\-]/g, ''); };
+  var qk = nkey(q);
+  var list = all.filter(function(n){ return nkey(n.name).indexOf(qk) !== -1; });
+  /* 앞에서부터 맞는 것을 위로 올린다 */
+  list.sort(function(a, b){
+    var ia = nkey(a.name).indexOf(qk), ib = nkey(b.name).indexOf(qk);
+    if (ia !== ib) return ia - ib;
+    return a.name.length - b.name.length;
+  });
   var exact = all.some(function(n){ return n.name === q; });
-  var shown = list.slice(0, 30);
+  var shown = list.slice(0, 50);
 
   box.innerHTML = shown.map(function(n){
     return '<div data-nh="' + esc(n.name) + '"><b>' + esc(n.name) + '</b>' +
@@ -1827,6 +1848,10 @@ function renderNhList(q){
   // 목록에 없는 이름이면 알려만 준다 — 막지 않는다
   if (!list.length){
     hint.textContent = '「' + q + '」 는 농협 목록에 없습니다. 그대로 쓰셔도 되고, 관제 → 기준자료 → 농협에서 추가할 수 있습니다.';
+    hint.classList.remove('hidden');
+  } else if (list.length > shown.length){
+    hint.textContent = '「' + q + '」 로 ' + list.length + '곳이 찾아졌습니다. 위 ' + shown.length +
+                       '곳만 보입니다 — 글자를 더 치면 좁혀집니다.';
     hint.classList.remove('hidden');
   } else {
     hint.classList.add('hidden');
@@ -3615,14 +3640,25 @@ function askArrive(id){
     }).catch(function(e){ toast(e.message, 'err'); });
   });
 }
+/**
+ * 재고 한 번 받아 **두 가지 모양으로 같이** 둔다.
+ *   S.stock     — 납작한 지도 「창고|제품|규격 → 수량」. 주문·이동의 재고 경고가 읽는다
+ *   S.stockView — api_stock 응답 그대로. 재고 화면이 읽는다
+ * 예전에는 둘 다 S.stock 에 넣어서, 재고 화면을 한 번 열면 납작한 지도가 덮어써져
+ * 사라졌다 — 그러면 이동·주문 경고가 모든 제품을 재고 0 으로 봤다 (2026-12-03 고침).
+ */
+function keepStock(d){
+  var m = {};
+  (d.rows || []).forEach(function(r){
+    Object.keys(r.wh).forEach(function(w){ m[w + '|' + r.prod + '|' + r.size] = r.wh[w].left; });
+  });
+  S.stock = m;
+  S.stockView = d;
+}
 /** 재고 숫자(경고용 캐시)를 다시 받아 둔다 */
 function refreshStockCache(){
   call('api_stock', S.token).then(function(d){
-    var m = {};
-    (d.rows || []).forEach(function(r){
-      Object.keys(r.wh).forEach(function(w){ m[w + '|' + r.prod + '|' + r.size] = r.wh[w].left; });
-    });
-    S.stock = m;
+    keepStock(d);
     if (S.view === 'stock') renderStock();
   }).catch(function(){});
 }
@@ -3634,7 +3670,7 @@ function loadStock(){
   // 재고는 캐시하지 않는다 — 출고완료·입고가 곧바로 반영돼야 한다
   $('#stockBox').innerHTML = '<div class="muted tiny">불러오는 중…</div>';
   call('api_stock', S.token).then(function(d){
-    S.stock = d;
+    keepStock(d);                      // 재고 화면과 경고용 지도를 같이 새로 채운다
     $('#stockScope').textContent = d.scope;
     renderStock();
   }).catch(function(e){
@@ -3642,7 +3678,7 @@ function loadStock(){
   });
 }
 function renderStock(){
-  var d = S.stock;
+  var d = S.stockView;
   if (!d) return;
   var q = $('#stockQ').value.trim();
   var rows = d.rows.filter(function(r){ return !q || r.prod.indexOf(q) !== -1; });
