@@ -877,7 +877,7 @@ const CROP_LIST_RAW = [
   "배추","양배추","무","오이","애호박","단호박","호박","토마토","방울토마토",
   "가지","피망","파프리카","상추","시금치","케일","브로콜리","콜라비",
   "딸기","수박","참외","멜론","메론","복숭아","자두","매실","포도",
-  "사과","배","감귤","한라봉","천혜향","단감","감","무화과","키위",
+  "사과","배","감귤","귤나무","귤","한라봉","천혜향","단감","감","무화과","키위",
   "블루베리","체리","망고","바나나","인삼","들깨","참깨","땅콩",
   "고구마","감자","생강","율무","녹차","오미자","버섯",
   "갓","열무","얼갈이배추","청경채","당근","우엉","연근","도라지","더덕",
@@ -1693,6 +1693,52 @@ const TOMATO_ISSUES = [
    아예 없어서 무엇을 물어도 "파악하기 어렵다"로 끝났다.
    출처: 농촌진흥청 농사로 병해충 도감 (공공누리 제2유형 — 다시 썼다)
 ------------------------------------------------------------------- */
+/* ==================================================================
+   감귤·수박·감자·고구마 증상 사전 (2026-12-03 추가)
+   ------------------------------------------------------------------
+   재배력에는 있는데 증상만 없어 농민이 물어도 답을 못 하던 작물들이다.
+   근거: 농촌진흥청 NCPMS 작물별 병·해충 도감 (08_데이터\병해충DB).
+   ⚠ 공공누리 제2유형이라 원문을 베끼지 않고 내용을 근거로 다시 썼다.
+   ⚠ 비료관리법: 병·해충 cause 에는 제품 이름을 넣지 않고 「등록된 약제로
+     방제」까지만 적는다. 비료 이야기는 봇이 「회복기 생육 관리」로 따로 한다.
+   ⚠ 「탄저병」이라는 이름은 고추·콩·포도·쑥갓·도라지에서만 쓰기로 해 왔으나,
+     2026-12-03 사장님 지시로 수박을 더했다 (사과는 그대로 「쓴썩음병」으로 부른다).
+================================================================== */
+CROP_ISSUE_DB["감귤"] = [
+  {keywords:["잎에 작은 반점","잎에 갈색 반점","갈색 반점","잎이 뒤틀","코르크","궤양","잎 뒷면이 부풀","가지에 반점"], part:"잎", symptom:"잎·가지·열매에 작은 반점이 생기고 잎이 뒤틀려요", label:"궤양병", cause:"궤양병일 수 있어요. 처음엔 둘레가 노래지는 아주 작은 반점으로 시작해 점점 커지고, 잎 뒷면이 부풀어 오르며 거칠어져요. 심하면 잎이 뒤틀려 떨어지고 새순이 통째로 죽거나 열매가 떨어지기도 해요. 지난해 여름·가을에 난 가지의 병반에서 겨울을 난 균이 봄에 15℃를 넘으면 퍼지기 시작하고, 비를 동반한 센 바람이 불 때 상처와 숨구멍으로 들어가 번져요. 방풍망으로 바람을 막고 가시에 긁히지 않게 하며, 병든 가지는 잘라 과원 밖으로 치우고 등록된 약제로 방제해 주세요.", product:"impactone", companion:"himiup"},
+  {keywords:["열매에 검은 점","검은 점","까만 점","까맣게 점","검은 점이 박","흑점","껍질에 검은 점"], part:"열매", symptom:"열매 껍질에 작고 검은 점이 박혀요", label:"검은점무늬병", cause:"검은점무늬병일 수 있어요. 껍질에 딱딱하고 검붉은 점이 박히듯 생겨 상품성이 크게 떨어져요. 균이 나무에 남은 마른 가지에서 겨울을 나고 비에 씻겨 내려와 열매에 붙기 때문에, 과원 안의 죽은 가지와 전정한 가지를 치우는 것이 가장 중요해요. 장마철 비가 잦을수록 심해지므로 비 오기 전후로 등록된 약제를 쓰고 통풍이 되게 가지를 솎아 주세요.", product:"impactone", companion:"calciumtan"},
+  {keywords:["파리똥 같은","돌기가 생","껍질이 우둘투둘","더뎅이","기형이 되"], part:"열매", symptom:"잎·열매에 파리똥 같은 돌기가 생기고 기형이 돼요", label:"더뎅이병", cause:"더뎅이병일 수 있어요. 처음엔 누런 갈색의 작은 점이 생겼다가 점점 솟아올라 우둘투둘한 회갈색 돌기가 되고, 심하면 잎과 열매가 뒤틀려 기형이 돼요. 15℃ 안팎에서 잎이 이틀쯤 젖어 있으면 퍼지기 시작하고 25℃ 전후에서 가장 빨라요. 어린잎과 어린 열매가 특히 약하니 새순이 날 때와 꽃 진 직후에 등록된 약제로 방제하고, 과원이 오래 젖어 있지 않게 해 주세요.", product:"impactone", companion:"himiup"},
+  {keywords:["잎에 하얀 반점","바늘로 찌른","잎이 허예","착색이 불량","응애","잎 뒤에 작은 벌레","잎뒤에 작은 벌레","작은 벌레가 있","잎 뒷면에 벌레"], part:"잎", symptom:"잎에 바늘로 찌른 듯한 흰 반점이 생겨요", label:"귤응애", cause:"귤응애 피해일 수 있어요. 아주 작은 응애가 잎과 열매의 즙을 빨아 잎 표면에 바늘로 찌른 듯한 흰 점이 생기고, 심하면 잎 전체가 허옇게 되며 일찍 떨어져요. 열매에 붙으면 껍질에 미세한 흰 점이 생겨 착색이 나빠져요. 고온건조할 때 빠르게 늘어나니 잎 뒷면을 자주 살피고, 같은 약제를 반복해 쓰면 잘 안 들으니 계통을 바꿔 가며 등록된 약제로 방제해 주세요.", product:"himiup", companion:"impactone"},
+  {keywords:["잎에 구불구불","굴을 판","하얀 줄","잎이 오그라","굴나방"], part:"잎", symptom:"새 잎에 구불구불한 흰 줄이 생기고 오그라들어요", label:"귤굴나방", cause:"귤굴나방 피해일 수 있어요. 애벌레가 어린잎의 속살을 파먹고 다녀 구불구불한 터널 자국이 남고, 피해 잎은 오그라들어 기형이 되며 잘 자라지 못해요. 여름순·가을순에서 피해가 큽니다. 더 큰 문제는 이 상처로 궤양병균이 들어가기 쉬워진다는 점이에요. 새순이 나올 때 집중해서 살피고, 필요하면 여름순을 정리해 산란할 어린잎을 줄이며 등록된 약제로 방제해 주세요.", product:"himiup", companion:"impactone"},
+  {keywords:["꽃이 갈색으로","어린 열매가 썩","회색 곰팡이","잿빛","곰팡이가 피","곰팡이로 뒤덮","곰팡이","꽃과 어린 열매","진한 갈색으로 썩","어린 열매가 진한"], part:"꽃", symptom:"꽃과 어린 열매가 진한 갈색으로 썩어요", label:"잿빛곰팡이병", cause:"잿빛곰팡이병일 수 있어요. 서늘하고 축축한 날씨가 이어지면 꽃잎으로 균이 들어가 꽃과 어린 열매를 진한 갈색으로 썩히고, 마르면 그 자리에 회녹색 곰팡이가 보여요. 썩은 부위에서 가지 쪽으로 번지기도 해요. 진 꽃잎이 열매에 붙어 있으면 그곳이 통로가 되니 떨어내 주고, 비가 잦은 개화기에는 통풍을 좋게 하며 등록된 약제로 방제해 주세요.", product:"impactone", companion:"himiup"}
+];
+
+CROP_ISSUE_DB["수박"] = [
+  {keywords:["포기가 시들","덩굴이 시들","갑자기 시들","덩굴이 마르","포기째 마르","줄기가 갈라","한쪽 줄기가 먼저","아래잎부터 누래","아래잎부터 노래","아래서부터 노래","아래잎이 노래","덩굴쪼김","시들음","한쪽 덩굴"], part:"뿌리", symptom:"한쪽 덩굴부터 시들더니 포기가 죽어요", label:"덩굴쪼김병", cause:"덩굴쪼김병일 수 있어요. 아래잎부터 누렇게 되고 한쪽 줄기가 먼저 시드는 것이 특징이며, 시들기 시작한 지 사나흘이면 회복이 어려워요. 균이 흙 속에서 여러 해 살아남아 곁뿌리가 난 자리로 들어가 물관을 막기 때문에, 같은 밭에 이어 심으면 더 심해져요. 저항성 대목에 접붙인 모종을 쓰고 돌려짓기를 하며, 병든 포기는 흙째 걷어내 밭 밖으로 치우고 등록된 약제로 방제해 주세요.", product:"impactgranule", companion:"amiroot"},
+  {keywords:["땅가 줄기가 물러","줄기가 물러","줄기가 무르","밑동이 물러","뿌리가 썩","역병","물에 젖은 듯","장마에 시들"], part:"줄기", symptom:"땅에 닿은 줄기가 물에 젖은 듯 물러져요", label:"역병", cause:"역병일 수 있어요. 땅가 줄기와 굵은 뿌리가 물에 젖은 것처럼 물러 썩고, 포기는 아래잎부터 누레지며 말라죽어요. 땅에 닿은 열매에도 생겨요. 흙이 오래 축축하거나 물이 잘 안 빠지는 밭, 한 번 잠긴 밭에서 특히 심하고 장마철에 크게 번져요. 이랑을 높여 물길을 내고 열매가 흙에 직접 닿지 않게 받쳐 주며, 등록된 약제로 방제해 주세요.", product:"impactgranule", companion:"oxygentank"},
+  {keywords:["밀가루 뿌린","잎이 하얗","흰 가루","흰가루"], part:"잎", symptom:"잎에 밀가루를 뿌린 듯 흰 가루가 생겨요", label:"흰가루병", cause:"흰가루병일 수 있어요. 처음엔 흰 곰팡이가 동그랗게 생겼다가 잎 전체에 밀가루를 뿌린 듯 퍼지고, 심하면 잎이 갈변해 말라죽어요. 이 병은 습하지 않아도 잘 생기고, 오히려 밤낮 기온차가 큰 봄·가을에 많아요. 포기 사이를 너무 배게 하지 말고 통풍을 좋게 하며, 아래쪽 묵은 잎을 정리하고 등록된 약제로 방제해 주세요.", product:"impactone", companion:"himiup"},
+  {keywords:["열매에 움푹","움푹 꺼진","움푹 들어간 반점","동그란 무늬","둥근 무늬","동그란 자국","열매가 썩","겹테 모양","잎에 겹무늬","탄저"], part:"열매", symptom:"열매에 움푹 꺼진 반점이 생기고 썩어요", label:"탄저병", cause:"탄저병일 수 있어요. 잎에는 처음 갈색의 일그러진 자국이 생겼다가 짙은 갈색 겹테 모양으로 넓어지고, 심하면 자국끼리 이어 붙어 회흑색이 되며 말라요. 열매에는 살짝 꺼진 작은 자국으로 시작해 둥글거나 일그러진 모양으로 커지는데, 가운데에 검은 알갱이가 보이고 금이 가면서 옅은 노란색 포자 덩이가 끈적하게 올라와요. 잎자루·줄기·꼭지에도 꺼진 자국이 남고, 심하면 포기째 시들어 말라죽어요. 씨나 병든 자리에서 겨울을 넘긴 균이 봄에 포자를 만들어 공기로 옮아가고, 노지에서는 5~6월 비 올 때 빗방울에 튀어 번지며 비가 여러 날 이어지면 아주 빠르게 심해져요. 하우스에서는 드물어요. 병 없는 씨와 모를 쓰고 이 병에 약한 품종을 피하며, 생기기 시작할 때 등록된 약제로 방제해 주세요.", product:"impactone", companion:"calciumtan"},
+  {keywords:["잎맥만 남","잎을 다 갉","잎을 갉","갉아먹","갉아 먹","벌레가 갉아","벌레가 잎","잎을 다 먹","거세미","나방 애벌레"], part:"잎", symptom:"잎을 갉아먹어 잎맥만 남아요", label:"담배거세미나방", cause:"담배거세미나방 피해일 수 있어요. 알에서 깬 어린 애벌레는 떼지어 다니다 자라면 흩어지고, 많을 때는 잎을 다 먹어 줄기만 남기기도 해요. 가온하는 시설에서는 한 해 내내 나오고 8월 하순에 가장 많아요. 애벌레가 커지면 약이 잘 안 드니 어릴 때 찾아 잡는 것이 중요해요. 잎 뒷면의 알덩어리를 보이는 대로 없애고 등록된 약제로 방제해 주세요.", product:"himiup", companion:"impactone"},
+  {keywords:["열매가 갈라","터져","터졌","갈라졌","쩍 갈라","벌어졌","열과","쪼개져","갈라지고"], part:"열매", symptom:"열매가 갈라지고 터져요", label:"열과", cause:"열과(갈라짐)일 수 있어요. 병이 아니라 물 관리에서 오는 생리장해예요. 가물다가 갑자기 비가 많이 오거나 물을 한꺼번에 주면 속이 빠르게 커지는데 껍질이 못 따라가 갈라져요. 비대기에 물을 자주 조금씩 주어 흙 수분을 고르게 유지하고, 칼슘과 붕소가 모자라지 않게 챙기면 껍질 조직이 단단해져 덜 갈라져요.", product:"calciumtan", companion:"finalsolution"},
+  {keywords:["속이 비","공동과","속에 구멍","비어 있","빈 공간","속에 빈","속이 텅"], part:"열매", symptom:"열매 속에 빈 공간이 생겨요", label:"공동과", cause:"공동과(속 빈 열매)일 수 있어요. 이것도 병이 아닌 생리장해예요. 착과기에 날이 흐리거나 뿌리 활력이 떨어져 양분이 모자랄 때, 또는 덩굴만 지나치게 자랐을 때 속살이 덜 차 빈 곳이 생겨요. 착과기 전후로 거름과 물을 고르게 주고 덩굴이 웃자라지 않게 관리하면 줄어듭니다.", product:"impactone", companion:"hisugar"}
+];
+
+CROP_ISSUE_DB["감자"] = [
+  {keywords:["잎에 검은 반점","갈색 반점이 번","순식간에 번","역병","포기가 말라죽"], part:"잎", symptom:"잎에 갈색 반점이 생기더니 순식간에 번져요", label:"역병", cause:"역병일 수 있어요. 처음엔 잎에 짙은 녹색의 작은 반점이 생겼다가, 조건이 맞으면 하루이틀 사이에 적갈색의 큰 반점으로 커지고 잎자루와 줄기로 번져 포기 전체가 말라죽어요. 병반 둘레에 누런 테가 보이고 습하면 하얀 곰팡이가 끼기도 해요. 비가 잦고 서늘할 때 급격히 퍼지니 날씨를 보고 미리 등록된 약제로 방제하고, 병든 포기와 캐낸 감자는 밭에 버리지 말고 치워 주세요.", product:"impactgranule", companion:"impactone"},
+  {keywords:["감자 껍질이 거칠","딱지","코르크","더뎅이","표면이 갈라"], part:"뿌리", symptom:"캔 감자 껍질이 거칠고 딱지가 앉아요", label:"더뎅이병", cause:"더뎅이병일 수 있어요. 감자 껍질에 코르크 같은 검은 딱지가 생기는 병으로, 수량보다 상품성이 크게 떨어져요. 가운데가 들어가며 솟은 것, 껍질 전체에 퍼진 것, 구멍처럼 파인 것 등 모양이 여러 가지예요. 흙이 메마르고 알칼리 쪽으로 기울 때 많아지니 덩이줄기가 굵어지는 시기에 흙이 너무 마르지 않게 하고, 병이 없는 씨감자를 쓰며 돌려짓기를 해 주세요.", product:"himiup"},
+  {keywords:["푸른 채로 시들","갑자기 시들","풋마름","장마에 시들","줄기 속이 갈색"], part:"줄기", symptom:"잎이 푸른 채로 갑자기 시들어요", label:"풋마름병", cause:"풋마름병일 수 있어요. 잎이 아직 푸른데도 포기가 시들고, 한번 시들면 회복되지 않고 말라죽어요. 줄기를 잘라 보면 속이 갈색으로 변해 있고 누런 진액이 나오기도 해요. 덥고 땅이 축축한 장마철에 많이 생기며, 균이 흙 속에서 여러 해 살아남고 농기구나 상처를 통해 옮습니다. 병든 포기는 흙째 걷어내고 쓰던 농기구를 소독하며, 물 빠짐을 좋게 하고 돌려짓기를 해 주세요.", product:"impactgranule", companion:"amiroot"},
+  {keywords:["잎이 그물처럼","잎맥만 남","무당벌레","잎을 갉","구멍내며","구멍을 내며","갉아먹","잎을 먹","노란 벌레","벌레가 잎을"], part:"잎", symptom:"잎을 갉아먹어 그물처럼 잎맥만 남아요", label:"큰이십팔점박이무당벌레", cause:"큰이십팔점박이무당벌레 피해일 수 있어요. 어른벌레와 애벌레가 모두 잎을 갉는데, 먹고 난 자리는 잎맥만 얼기설기 남아 그물처럼 보여요. 감자에서는 6월에 피해가 가장 큽니다. 4월 중순부터 잎 뒷면에 알을 무더기로 낳으니 잎 뒤를 살펴 알덩어리와 애벌레를 보이는 대로 없애고, 많이 나오면 등록된 약제로 방제해 주세요.", product:"himiup", companion:"impactone"},
+  {keywords:["새 잎이 말리","잎이 오그라","진딧물","끈적"], part:"잎", symptom:"새 잎이 말리고 끈적여요", label:"진딧물류", cause:"진딧물 피해일 수 있어요. 새순과 잎 뒷면에 붙어 즙을 빨아 잎이 말리고 끈적한 배설물이 묻어요. 더 큰 문제는 진딧물이 바이러스를 옮긴다는 점이라, 수가 적을 때 잡는 것이 중요해요. 노란색 끈끈이로 발생을 살피고, 밭 둘레의 잡초를 정리하며 등록된 약제로 방제해 주세요.", product:"himiup", companion:"impactone"}
+];
+
+CROP_ISSUE_DB["고구마"] = [
+  {keywords:["심은 뒤 안 자라","심은 뒤 자라지","마디가 짧","아래잎이 누래","아래잎이 노래","아래잎부터 누레","아래잎부터 노래","누렇게 시들","줄기가 시들","덩굴이 시들","덩굴쪼김","줄기 밑이 까맣","순이 안 자라","덩굴이 안 자라","자라지 않아"], part:"줄기", symptom:"심은 뒤 자라지 못하고 아래잎부터 누레져요", label:"덩굴쪼김병", cause:"덩굴쪼김병일 수 있어요. 아래잎부터 누렇게 변해 떨어지고, 줄기를 뽑아 보면 심은 순의 끝이나 잎자루 붙은 자리가 까맣게 변해 있어요. 일찍 걸린 포기는 키가 더 크지 않고 마디 간격이 촘촘해져 쪼그라든 것처럼 보이며, 심하면 포기째 썩어 죽어요. 심은 지 스무 날쯤부터 나오고 덥고 습한 6~7월에 피해가 커요. 병 없는 모를 쓰고 돌려짓기를 하며, 병든 포기는 흙째 걷어내 주세요.", product:"impactgranule", companion:"amiroot"},
+  {keywords:["줄기에 검은 반점","밑동이 검","밑동에 검은","줄기 밑동","검은무늬","잎이 누레지며","잎이 누레져"], part:"줄기", symptom:"줄기 밑동에 검은 반점이 생기고 잎이 누레져요", label:"검은무늬병", cause:"검은무늬병일 수 있어요. 어린 줄기에 검은 반점이 생기고, 그 반점이 줄기를 빙 둘러싸면 위쪽 잎이 누렇게 변해요. 본밭에서는 주로 땅속 줄기 끝부분에서 시작하고, 수확기와 저장 중에 고구마 자체에도 번져요. 균이 병든 고구마에서 모로, 모에서 본밭으로 옮아가므로 깨끗한 씨고구마와 모를 쓰는 것이 가장 중요하고, 캔 뒤 상처 난 것은 따로 골라내 주세요.", product:"impactgranule", companion:"impactone"},
+  {keywords:["잎을 말고","잎을 말아","말아 붙이","잎이 그물","뿔나방","잎살을 먹","속에서 갉","잎을 갉","갉아먹"], part:"잎", symptom:"잎을 말아 붙이고 그 속에서 갉아먹어요", label:"고구마뿔나방", cause:"고구마뿔나방 피해일 수 있어요. 애벌레가 잎을 말거나 두 장을 붙여 그 속에 숨어 잎살을 먹기 때문에 잎맥만 남아 그물처럼 돼요. 5월부터 9월까지 피해를 주고 한 해 두 번 나옵니다. 말린 잎 속에 숨어 있어 약이 잘 닿지 않으니, 말린 잎을 보이는 대로 따서 없애고 어린 애벌레일 때 등록된 약제로 방제해 주세요.", product:"himiup", companion:"impactone"},
+  {keywords:["저장한 고구마가 물러","술 냄새","알코올 냄새","곰팡이가 피","저장 중에 썩","저장 중 썩","썩어요","물컹","물러져"], part:"뿌리", symptom:"저장한 고구마가 물러지고 술 냄새가 나요", label:"저장 중 무름(곰팡이)", cause:"저장 중 생기는 무름일 수 있어요. 밭에서는 드물고 주로 저장 중에 생겨요. 고구마가 금방 물컹해지고 끈적해지며 알코올 발효 냄새가 나는 것이 특징이고, 털 같은 곰팡이가 피어 세균성 무름과 구별돼요. 상처가 없으면 들어가지 못하므로 캘 때 상처를 내지 않는 것이 가장 중요하고, 캔 뒤 아물리기(큐어링)를 거쳐 저장하며 상한 것은 바로 골라내 주세요.", noProduct:true},
+  {keywords:["고구마 껍질이 거칠","딱지","더뎅이","표면이 우둘"], part:"뿌리", symptom:"고구마 껍질이 거칠고 딱지가 앉아요", label:"더뎅이병", cause:"더뎅이병일 수 있어요. 껍질에 딱지처럼 거친 자국이 생겨 모양과 상품성이 떨어져요. 같은 밭에 이어 심을수록 흙 속의 균이 늘어 심해지므로 돌려짓기가 가장 확실한 방법이고, 병 없는 씨고구마와 모를 쓰며 캔 뒤 상처 난 것은 따로 보관해 주세요.", product:"himiup"}
+];
+
 CROP_ISSUE_DB["포도"] = [
   {keywords:["앞면 노랗","앞면이 노랗","앞면은 노랗","기름이 밴","기름 밴","뒷면에 흰 곰팡이","순백색 곰팡이","노균병","부정형 병반"], part:"잎", symptom:"잎 앞면이 노랗고 뒷면에 흰 곰팡이가 생겨요", label:"노균병", cause:"노균병일 수 있어요. 잎에 담황색·담녹색의 번진 반점이 생기는데, 해를 등지고 잎을 들여다보면 그 자리가 기름 번진 자국처럼 비쳐요. 나중에는 갈색으로 변하며 잎 뒷면 다각형 부분에 순백색 곰팡이가 빽빽이 생겨요. 어린 열매에 옮으면 황록색·갈색으로 변해 굳으며 갈라지고, 익은 뒤 당도가 떨어지고 조기 낙엽이 와요. 6~7월 비가 잦을 때 심해요. 병든 잎은 치우고 비 맞는 시간을 줄인 뒤 등록 약제로 방제해 주세요."},
   {keywords:["다각형 병반","노란 환문","검은 반점이 커져","조기 낙엽","갈색무늬병","등황색"], part:"잎", symptom:"잎에 검은 반점이 생기고 다각형으로 커져요", label:"갈색무늬병", cause:"갈색무늬병일 수 있어요. 다 자란 잎에 검은 작은 반점이 생기고 주위에 노란 테가 둘리며, 커지면 1~2cm 다각형 병반이 돼요. 잎 뒷면은 흑갈색을 띠고, 많이 생기면 7~8월 이후 누렇게 변해 일찍 낙엽이 져요. 개화 직후 비가 오면 포자가 잎 뒷면 기공으로 들어가 15~20일 뒤 나타나며, 초발은 6월 상·중순이에요. 떨어진 병든 잎을 모아 치우고 등록 약제로 방제해 주세요."},
@@ -1718,7 +1764,7 @@ const KEYWORD_BOOST = [
   { label:/노균병/, add:["뒷면에 흰 곰팡이","뒷면에 하얀 곰팡이","뒷면 흰 곰팡이","뒷면이 하얗","앞면 노랗","앞면이 노랗","앞면은 노랗","연한 노란 무늬","노란 무늬가","잎이 꺾","잎이 쓰러","기름이 밴"] },
   { label:/진딧물/, add:["벌레가 바글","바글바글","바글거","우글우글","득실득실","작은 벌레가 많","작은 벌레가 잔뜩","벌레가 잔뜩","잎이 끈적","끈적끈적","새순이 말리","순이 오그라"] },
   { label:/응애/, add:["아주 작은 벌레","엄청 작은 벌레","눈에 잘 안 보이는 벌레","좁쌀 같은","먼지 같은 벌레","뒷면에 작은 벌레"] },
-  { label:/담배나방|왕담배나방|심식나방|순나방|뿔나방|명나방/, add:["열매에 구멍","구멍이 뚫","구멍 뚫","구멍이 나","속에 애벌레","안에 애벌레","속에 벌레","안에 벌레","애벌레가 들어","벌레가 파먹","똥이 나와"] },
+  { label:/담배나방|왕담배나방|심식나방|순나방|명나방/, add:["열매에 구멍","구멍이 뚫","구멍 뚫","구멍이 나","속에 애벌레","안에 애벌레","속에 벌레","안에 벌레","애벌레가 들어","벌레가 파먹","똥이 나와"] },
   { label:/배꼽썩음/, add:["엉덩이가 썩","엉덩이 썩","열매 밑이","열매 아래가","밑이 까맣","밑이 검","밑부분이 썩","아래쪽이 썩","꼭지 반대쪽","배꼽썩음"] },
   { label:/석회결핍과|배꼽썩음병/, add:["엉덩이가 썩","엉덩이 썩","열매 밑이","열매 아래가","밑이 까맣","밑이 검","밑부분이 썩","꼭지 반대쪽"] },
   { label:/깨씨무늬/, add:["깨씨 같은","깨 같은","깨알 같은","자잘한 갈색 반점","잔 갈색 반점","자잘한 반점"] },
@@ -1906,6 +1952,18 @@ const TOP_ISSUES = {
   "도라지": ["근부병","점무늬병","줄기마름병","탄저병","진딧물","담배나방"],
   "더덕": ["점무늬병","근부병","진딧물","잎마름병"]
 };
+/* 2026-12-03 추가 — 재배력엔 있는데 증상이 없던 작물 4종 (농촌진흥청 NCPMS 근거) */
+TOP_ISSUES["감귤"] = ["궤양병","검은점무늬병","더뎅이병","귤응애","귤굴나방","잿빛곰팡이병"];
+TOP_ISSUES["수박"] = ["덩굴쪼김병","역병","흰가루병","탄저병","담배거세미나방","열과","공동과"];
+TOP_ISSUES["감자"] = ["역병","더뎅이병","풋마름병","큰이십팔점박이무당벌레","진딧물류"];
+TOP_ISSUES["고구마"] = ["덩굴쪼김병","검은무늬병","고구마뿔나방","저장 중 무름(곰팡이)","더뎅이병"];
+
+/* 농민은 「감귤」보다 「귤」이라고 많이 쓴다 (2026-12-03 점검에서 발견) */
+CROP_ISSUE_DB["귤"] = CROP_ISSUE_DB["감귤"];
+CROP_ISSUE_DB["귤나무"] = CROP_ISSUE_DB["감귤"];
+TOP_ISSUES["귤"] = TOP_ISSUES["감귤"];
+TOP_ISSUES["귤나무"] = TOP_ISSUES["감귤"];
+
 TOP_ISSUES["멜론"] = TOP_ISSUES["메론"];
 TOP_ISSUES["파"] = TOP_ISSUES["대파"];
 TOP_ISSUES["무"] = ["언 피해(동해)", ...TOP_ISSUES["열무"]];
@@ -3036,7 +3094,9 @@ function showTyping(cb, delay=450){
   row.appendChild(t);
   thread.appendChild(row);
   scrollBottom();
-  setTimeout(()=>{ thread.removeChild(row); cb(); }, delay);
+  /* 2026-12-03 — 대화를 새로 시작하면 「…」 줄이 이미 지워져 removeChild 가 터지고,
+     그 바람에 cb() 가 아예 실행되지 않아 답이 안 나오던 것을 고쳤다. */
+  setTimeout(()=>{ if(row.parentNode) row.parentNode.removeChild(row); cb(); }, delay);
 }
 
 function setChips(list){
@@ -3454,7 +3514,7 @@ const CALENDAR_READY = CALENDAR_CROPS.length > 0;
 
 /* 봇이 쓰는 작물 이름 → 재배력 키.
    "사과·배", "마늘·양파" 같은 묶음 키는 아래에서 가운뎃점을 풀어 자동으로 찾는다. */
-const CAL_CROP_ALIAS = {"멜론":"메론","방울토마토":"토마토","감":"단감","파":"대파","밤나무":"밤","대두":"콩","메주콩":"콩"};
+const CAL_CROP_ALIAS = {"멜론":"메론","방울토마토":"토마토","감":"단감","파":"대파","밤나무":"밤","대두":"콩","메주콩":"콩","귤":"감귤","귤나무":"감귤"};
 function calKeyFor(crop){
   if(!crop || !CALENDAR_READY) return null;
   if(CALENDAR[crop]) return crop;
@@ -3685,7 +3745,7 @@ function handleUserMessage(raw){
     pendingConfirmIssue = null;
     if(issue){
       const fits = seasonFits(extractSeasonMonths(issue.cause), CURRENT_MONTH);
-      showTyping(()=>{ answerDiseaseWithCause(issue.cause, currentCrop + " " + issue.label, !fits, issue.part, issue.product, issue.companion); });
+      showTyping(()=>{ answerDiseaseWithCause(issue.cause, currentCrop + " " + issue.label, !fits, issue.part, issue.product, issue.companion, issue.noProduct); });
     }
     return;
   }
@@ -4308,7 +4368,7 @@ function handleUserMessage(raw){
     const knownDisease = findCropSpecificIssue(msg);
     if(knownDisease){
       showTyping(()=>{
-        answerDiseaseWithCause(knownDisease.cause, msg, knownDisease.seasonMismatch, knownDisease.part, knownDisease.product, knownDisease.companion);
+        answerDiseaseWithCause(knownDisease.cause, msg, knownDisease.seasonMismatch, knownDisease.part, knownDisease.product, knownDisease.companion, knownDisease.noProduct);
       });
       return;
     }
@@ -4370,7 +4430,9 @@ function guideLinkHTML(g){
   return `📺 이 증상을 30초 영상으로 정리했어요.<br><a href="https://www.youtube.com/shorts/${g.video}" target="_blank" rel="noopener">▶ 에이농티비 쇼츠 보기</a> · <a href="${g.url}" target="_blank" rel="noopener">📄 ${g.title}</a>`;
 }
 
-function answerDiseaseWithCause(causeText, textForProductMatch, seasonMismatch, part, productOverride, companionKey){
+function answerDiseaseWithCause(causeText, textForProductMatch, seasonMismatch, part, productOverride, companionKey, noProduct){
+  /* noProduct: 비료가 도울 일이 아닌 증상(저장 중 곰팡이 무름 등)에는 제품을 권하지 않는다.
+     예전에는 아무 제품이나 기본값으로 붙어, 상관없는 미량요소를 권했다 (2026-12-03 점검에서 발견). */
   const ranked = productOverride ? [] : matchProducts(textForProductMatch);
   const productKey = productOverride || (ranked.length ? ranked[0][0] : "himiup");
   const p = PRODUCTS[productKey];
@@ -4407,7 +4469,9 @@ function answerDiseaseWithCause(causeText, textForProductMatch, seasonMismatch, 
 
   // 2단계: 병·해충이면 약제 방제 안내가 먼저, 생리장해면 양분 안내
   showTyping(()=>{
-    if(pestCause){
+    if(noProduct){
+      addBubble("정확한 진단은 농업기술센터 같은 전문 기관에서 받아 보시기 바랍니다.", 'bot');
+    } else if(pestCause){
       addBubble("방제는 해당 작물에 등록된 약제로 해 주시고, 정확한 진단은 농업기술센터 같은 전문 기관에서 받아 보시기 바랍니다.", 'bot');
     } else {
       addBubbleHTML(`이런 증상에는 보통 ${highlightNutrient(p.nutrient)}${josa(p.nutrient,["이","가"])} 보충되면 도움이 돼요.`, 'bot');
@@ -4419,13 +4483,15 @@ function answerDiseaseWithCause(causeText, textForProductMatch, seasonMismatch, 
          이제는 관리 안내까지만 하고, 제품은 농민이 버튼을 눌렀을 때만 보여준다.
          (계산해둔 제품은 lastRecommended 에 담아두고 revealProduct 가 쓴다) */
     showTyping(()=>{
-      if(pestCause){
+      if(noProduct){
+        addBubble("이건 비료로 되돌릴 수 있는 문제가 아니라, 캘 때와 저장할 때 다루는 방법이 중요해요.", 'bot');
+      } else if(pestCause){
         addBubbleHTML(`방제와 별개로, 병해충을 겪은 포기는 수세가 떨어지기 쉬워요. 회복기 생육 관리에는 보통 ${highlightNutrient(p.nutrient)}${josa(p.nutrient,["이","가"])} 도움이 돼요.`, 'bot');
       } else {
         addBubble("정확한 진단은 농업기술센터 같은 전문 기관에서 받아 보시기 바랍니다.", 'bot');
       }
-      lastRecommended = productKey; lastRecommendedCrop = currentCrop;
-      lastSecond = companionKey && PRODUCTS[companionKey] ? companionKey : null;
+      lastRecommended = noProduct ? null : productKey; lastRecommendedCrop = currentCrop;
+      lastSecond = (!noProduct && companionKey && PRODUCTS[companionKey]) ? companionKey : null;
       diseaseStage = 1;
       const guide = findGuideLink(causeText);
       if(guide) addBubbleHTML(guideLinkHTML(guide), 'bot');
@@ -4495,7 +4561,7 @@ function handlePickTopIssue(msg){
   addBubble(issue ? issue.symptom : suffix, 'user');
   if(issue){
     const fits = seasonFits(extractSeasonMonths(issue.cause), CURRENT_MONTH);
-    showTyping(()=>{ answerDiseaseWithCause(issue.cause, currentCrop + " " + issue.label, !fits, issue.part, issue.product, issue.companion); });
+    showTyping(()=>{ answerDiseaseWithCause(issue.cause, currentCrop + " " + issue.label, !fits, issue.part, issue.product, issue.companion, issue.noProduct); });
   } else {
     showTyping(()=>{
       addBubble("죄송해요, 다시 한번 증상을 말씀해주시겠어요?", 'bot');
@@ -4849,7 +4915,7 @@ function handlePickIssue(msg){
   addBubble(issue ? issue.symptom : suffix, 'user');
   if(issue){
     const fits = seasonFits(extractSeasonMonths(issue.cause), CURRENT_MONTH);
-    showTyping(()=>{ answerDiseaseWithCause(issue.cause, currentCrop + " " + issue.label, !fits, issue.part, issue.product, issue.companion); });
+    showTyping(()=>{ answerDiseaseWithCause(issue.cause, currentCrop + " " + issue.label, !fits, issue.part, issue.product, issue.companion, issue.noProduct); });
   } else {
     showTyping(()=>{
       addBubble("죄송해요, 다시 한번 증상을 말씀해주시겠어요?", 'bot');
@@ -4884,7 +4950,7 @@ function continueSymptomEscalation(msgForMatching){
 
   const specific = findCropSpecificIssue(symptomAccumulated);
   if(specific){
-    showTyping(()=>{ answerDiseaseWithCause(specific.cause, symptomAccumulated, specific.seasonMismatch, specific.part, specific.product, specific.companion); });
+    showTyping(()=>{ answerDiseaseWithCause(specific.cause, symptomAccumulated, specific.seasonMismatch, specific.part, specific.product, specific.companion, specific.noProduct); });
     return;
   }
 
@@ -4954,7 +5020,7 @@ function processSymptom(msgForMatching, justLearnedCrop){
     const specific = findCropSpecificIssue(msgForMatching);
     if(specific){
       showTyping(()=>{
-        answerDiseaseWithCause(specific.cause, msgForMatching, specific.seasonMismatch, specific.part, specific.product, specific.companion);
+        answerDiseaseWithCause(specific.cause, msgForMatching, specific.seasonMismatch, specific.part, specific.product, specific.companion, specific.noProduct);
       });
       return;
     }
@@ -4968,7 +5034,7 @@ function processSymptom(msgForMatching, justLearnedCrop){
   showTyping(()=>{
     const specific = findCropSpecificIssue(msgForMatching);
     if(specific){
-      answerDiseaseWithCause(specific.cause, msgForMatching, specific.seasonMismatch, specific.part, specific.product, specific.companion);
+      answerDiseaseWithCause(specific.cause, msgForMatching, specific.seasonMismatch, specific.part, specific.product, specific.companion, specific.noProduct);
       return;
     }
 
