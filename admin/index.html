@@ -560,6 +560,16 @@
                     line-height:1.55; background:var(--b-bg); color:var(--c-b2)}
   #v-today #bulkBar.live{background:var(--v-bg); border-radius:12px; padding:9px 11px; margin:-9px -11px 14px}
 
+  /* ── 창고 이동 표 : 품목·보낸·받은·차이를 줄 맞춰 늘어놓는다 ──
+     네 칸의 줄 높이가 같아야 「일소가드 1L — 500」 처럼 가로로 읽힌다. */
+  #moveTable .mvline{font-size:13px; line-height:1.75; white-space:nowrap}
+  #moveTable .mvsum{
+    border-top:1px solid var(--line); margin-top:4px; padding-top:3px;
+    font-weight:800; color:var(--ink);
+  }
+  #moveTable .mvline.mvnone{color:var(--ink3)}
+  #moveTable .mvline.mvdiff{color:var(--c-r) !important; font-weight:700}
+
   /* ══════════════════ 재고 → 제품 상세 장부 창 ══════════════════
      재고표에서 줄을 누르면 뜨는 창. 하루를 한 줄로 적고, 그날 들어온 것과 나간 것을
      나란히 보여 준다. 창고·기간을 골라 보고, 고른 그대로 A4 PDF·그림으로 뽑는다.
@@ -2976,11 +2986,28 @@ function renderMoves(){
     '<thead><tr><th>이동번호</th><th>일자</th><th>보낸곳 → 받는곳</th><th>품목</th>' +
     '<th class="num">보낸</th><th class="num">받은</th><th class="num">차이</th><th>사유</th><th>상태</th><th>담당</th></tr></thead><tbody>' +
     (d.recent.length ? d.recent.map(function(m){
+      /* 품목·보낸·받은·차이를 같은 줄 수로 찍어 가로로 읽히게 한다.
+         품목이 둘 이상이면 맨 아래에 합계 줄을 붙인다. */
+      var many = m.items.length > 1;
+      var 아직안옴 = m.items.every(function(it){ return it.recv === null; });   // 발송만 된 이동
+      function mvCol(each, sum, cls, sumCls){
+        return m.items.map(function(it){
+          var t = each(it);
+          return '<div class="mvline' + (t === '' ? ' mvnone' : (cls ? ' ' + cls(it) : '')) + '">' +
+            (t === '' ? '·' : t) + '</div>';
+        }).join('') +
+        (many ? '<div class="mvline mvsum' + (sumCls || '') + '">' + (sum === '' ? '&nbsp;' : sum) + '</div>' : '');
+      }
       return '<tr><td class="tiny">' + esc(m.id) + '</td><td class="tiny">' + esc(m.date) + '</td>' +
         '<td>' + esc(m.from) + ' → <b>' + esc(m.to) + '</b></td>' +
-        '<td class="tiny">' + m.items.map(function(it){ return esc(it.prod) + ' ' + esc(it.size); }).join('<br>') + '</td>' +
-        '<td class="num">' + num(m.sent) + '</td><td class="num">' + num(m.recv) + '</td>' +
-        '<td class="num' + (m.diff ? ' neg' : '') + '">' + (m.diff || '') + '</td>' +
+        '<td>' + mvCol(function(it){ return esc(it.prod) + ' ' + esc(it.size); }, '합계') + '</td>' +
+        '<td class="num">' + mvCol(function(it){ return num(it.sent); }, num(m.sent)) + '</td>' +
+        '<td class="num">' + mvCol(function(it){ return it.recv === null ? '' : num(it.recv); },
+                                   아직안옴 ? '' : num(m.recv)) + '</td>' +
+        '<td class="num">' + mvCol(function(it){ return it.diff ? num(it.diff) : ''; },
+                                   (m.diff ? num(m.diff) : ''),
+                                   function(it){ return it.diff ? 'mvdiff' : ''; },
+                                   m.diff ? ' mvdiff' : '') + '</td>' +
         '<td class="tiny">' + esc(m.why) + '</td>' +
         '<td><span class="badge b-' + (m.status === '도착' ? '출고완료' : '대기') + '">' + esc(m.status) + '</span></td>' +
         '<td class="tiny muted">' + esc(m.by) + (m.checker ? ' / ' + esc(m.checker) : '') + '</td></tr>';
