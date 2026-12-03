@@ -160,6 +160,7 @@
       '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6" fill="#03c75a"/><path d="M7.2 6.5h3.1l3.4 5V6.5h3.1v11h-3.1l-3.4-5v5H7.2z" fill="#fff"/></svg>']
   ];
   var chcss = [
+    'video:fullscreen{object-fit:contain!important;background:#000}', 'video:-webkit-full-screen{object-fit:contain!important;background:#000}', /* 2026-12-03 전체화면 영상 잘림 방지(모든 페이지) */
     '.afn-ch{background:#16271c;color:#cfd8c8;font-family:"Pretendard",system-ui,-apple-system,"Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased;border-top:1px solid #2a3d2f}',
     '.afn-ch *{box-sizing:border-box}',
     '.afn-ch-in{max-width:1240px;margin:0 auto;padding:18px 40px;display:flex;align-items:center;gap:22px;flex-wrap:wrap}',

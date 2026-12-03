@@ -92,6 +92,7 @@ th { background: var(--pale); color: var(--dk); }
 .video { display: flex; gap: 18px; align-items: flex-start; margin: 14px 0 0; }
 .video .frame { flex: none; width: 260px; aspect-ratio: 9 / 16; border-radius: 16px; overflow: hidden; background: #000; }
 .video video, .video iframe { width: 100%; height: 100%; border: 0; display: block; object-fit: cover; }
+video:fullscreen { object-fit: contain !important; background: #000; } video:-webkit-full-screen { object-fit: contain !important; background: #000; } /* 2026-12-03 전체화면에선 세로 영상 전체가 보이게 */
 .sum { flex: 1; background: #fff; border: 2px solid var(--md); border-radius: 14px; padding: 14px 16px; }
 .sum ul { margin: 0; padding-left: 20px; }
 .sum li { margin: 5px 0; }
