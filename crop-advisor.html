@@ -4863,6 +4863,54 @@ function tryFuzzyConfirmOnly(msg){
   if(msg.length < LONG_MSG_THRESHOLD) return tryGuessFromShortMessage(msg);
   return findBestFuzzyIssue(msg) ? tryFuzzyConfirmOrStaff(msg) : false;
 }
+/* 「고민이 있어요」「뭔가 영 이상해요」처럼 증상이 하나도 안 들어간 말
+   ------------------------------------------------------------------
+   예전에는 이런 말이 그대로 AI 중계로 넘어가, 농민은
+   「어떤 증상인지 더 자세히 적어 주세요」라는 답과 시군명 질문만 받았다.
+   전화기로 글 쓰기가 어려워 봇을 쓰는 분들이 여기서 그냥 나갔다
+   (기록에 「고민이 있어요」 다음에 「예시없음」이 붙은 흔적 — 2026-12-09 사장님 지시).
+   이제는 증상 사전이 있는 작물이면 버튼부터 보여준다. 글을 한 자도
+   안 써도 버튼만 눌러 진단까지 간다.
+   사전이 없는 작물(한라봉·부추·생강 등)은 지금처럼 AI 가 받는다. */
+const VAGUE_WORRY_RE = /(고민|걱정|신경\s*쓰|마음에\s*걸|영\s*이상|뭔가\s*이상|좀\s*이상|어딘가\s*이상|전반적으로|이상하|이상해|시원찮|신통찮|영\s*안\s*좋|상태가\s*안\s*좋)/;
+
+/* 증상이 아니라 「수확량·값·비료 시기」 같은 다른 걱정이면 증상 버튼을 띄우지 않는다.
+   「수확량이 걱정이에요」가 병 증상 목록으로 가던 것을 막는다 (2026-12-09 점검). */
+const VAGUE_WORRY_SKIP_RE = /(수확량|수량|소출|생산량|상품성|당도|등급|값|가격|시세|단가|판매|출하|납품|거래|비료|시비|밑거름|웃거름|덧거름|추비|관주|엽면|농약|약제|방제|심는|파종|정식|모내기|수확\s*시기|수확\s*시점|날씨|기상|보조금|지원금|인건비)/;
+
+/* 짚을 거리가 조금이라도 있으면(부위·증상·제품 키워드) 기존 흐름에 맡긴다.
+   「오이 잎이 이상해요」처럼 부위가 들어 있으면 그 부위 예시로 바로 가야 한다. */
+function hasConcreteSymptomClue(msg){
+  try{
+    if(findCropSpecificIssue(msg)) return true;
+    if(inferPartFromText(msg)) return true;
+    if(matchProducts(msg).length) return true;
+    if(findBestFuzzyIssue(msg)) return true;
+  }catch(e){ return true; }   // 판단이 안 되면 건드리지 않는다
+  return false;
+}
+
+function tryVagueWorryParts(msg){
+  if(!currentCrop) return false;
+  const hasDict = !!(CROP_ISSUE_DB[currentCrop] || TOP_ISSUES[currentCrop]);
+  if(!hasDict) return false;
+  const t = String(msg || '');
+  if(!VAGUE_WORRY_RE.test(t)) return false;
+  if(VAGUE_WORRY_SKIP_RE.test(t)) return false;
+  if(hasConcreteSymptomClue(t)) return false;
+  resetSymptomState();
+  showTyping(()=>{
+    if(TOP_ISSUES[currentCrop]){
+      addBubble(currentCrop + " 걱정이 되시는군요. 어디가 그런지 알려주시면 바로 짚어드릴게요.\n\n자주 있는 증상부터 보여드릴게요. 비슷한 게 있으면 눌러 주세요.", 'bot');
+      symptomStage = 2;
+      startTopIssueFlow(currentCrop);
+      return;
+    }
+    showPartCategoryChips(currentCrop + " 걱정이 되시는군요. 증상이 보이는 부위를 골라주시면 예시로 좁혀볼게요.");
+  });
+  return true;
+}
+
 function tryFuzzyConfirmOrStaff(msg){
   if(!currentCrop) return false;
   // 짧은 말 — 짚이는 게 있으면 후보를 내놓고, 없으면 기존 흐름에 맡긴다(담당자로 바로 넘기지 않는다)
@@ -4879,6 +4927,8 @@ function tryFuzzyConfirmOrStaff(msg){
     });
     return true;
   }
+  // 증상이 안 들어간 막연한 걱정이면 AI 대신 버튼부터 (2026-12-09)
+  if(tryVagueWorryParts(msg)) return true;
   // 단어 단위로 봐도 답을 찾지 못했다 — 중계에 넘겨 기록하고, AI 답이 오면 보여준다
   tryAnswerUnanswered(msg, "못찾음");
   return true;
@@ -5017,6 +5067,8 @@ function startSymptomEscalation(msgForMatching){
     tryAnswerUnanswered(aiCtx, "사진되묻기");
     return;
   }
+  /* 「고민있어요」처럼 짧고 막연한 말도 글로 더 쓰라고 하지 않고 버튼부터 (2026-12-09) */
+  if(tryVagueWorryParts(msgForMatching)) return;
   symptomStage = 1;
   symptomAccumulated = msgForMatching;
   showTyping(()=>{
