@@ -334,6 +334,10 @@ foreach ($p in $all) {
     foreach ($u in [regex]::Matches($old, 'youtube-nocookie\.com/embed/[A-Za-z0-9_-]+')) {
       if (-not $page.Contains($u.Value)) { $lost += "영상 $($u.Value -replace '.*/','')" }
     }
+    foreach ($w in [regex]::Matches($old, 'youtube\.com/watch\?v=[A-Za-z0-9_-]+')) {
+      $vid = $w.Value -replace '.*=',''
+      if (-not $page.Contains($vid)) { $lost += "영상 카드 $vid" }
+    }
     foreach ($g in [regex]::Matches($old, 'href="\.\./guide/[^"]+"')) {
       if (-not $page.Contains($g.Value)) { $lost += "안내 $($g.Value -replace '.*guide/','' -replace '"','')" }
     }
