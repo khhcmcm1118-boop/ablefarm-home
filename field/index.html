@@ -295,7 +295,9 @@
   .pestdlg{padding:0;max-width:620px;width:calc(100% - 20px);max-height:88vh;border-radius:24px}
   .psheet{padding:14px 18px 20px;position:relative}
   .psheet .grab{width:40px;height:4px;border-radius:4px;background:var(--line);margin:0 auto 10px}
-  .psheet .px{position:absolute;right:12px;top:10px;border:none;background:var(--bg);width:34px;height:34px;border-radius:50%;font-size:20px}
+  /* 12-12: 닫기 단추를 크게 「✕ 창닫기」로, 내려 읽어도 위에 붙어 보이게(sticky) */
+  .psheet .px{position:sticky;top:8px;float:right;z-index:5;margin:-4px -6px -48px 0;height:44px;padding:0 16px;border:none;border-radius:999px;background:rgba(16,58,42,.92);color:#fff;font-size:16px;font-weight:800;font-family:inherit;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+  .pclose{display:block;width:100%;margin-top:12px;height:50px;border:1.5px solid var(--g3);background:#fff;color:var(--g);border-radius:14px;font-size:16px;font-weight:800;font-family:inherit}
   .pbig{width:100%;max-height:300px;object-fit:cover;border-radius:16px;display:block}
   .pcap{font-size:12px;color:var(--sub);margin:4px 0 0}
   .psheet h3{font-size:20px;margin:12px 0 8px;display:flex;gap:8px;align-items:center}
@@ -4129,7 +4131,7 @@ function mline(l, m){
 function openAdd(m){
   var r = calRows(S.crop)[m - 1], have = shownLines(S.crop, r).map(function(l){ return l.pn; });
   var list = PROD_NAMES.map(function(n){ return {n:n, f:fit(S.crop, n)}; }).sort(function(a, b){ return b.f - a.f; });
-  $("addDlg").innerHTML = '<div class="psheet"><div class="grab"></div><button type="button" class="px" data-addx="1" aria-label="닫기">×</button>' +
+  $("addDlg").innerHTML = '<div class="psheet"><div class="grab"></div><button type="button" class="px" data-addx="1" aria-label="창닫기">✕ 창닫기</button>' +
     '<div class="eyebrow">' + esc(shifted(S.crop, m).label) + ' · ' + esc(r.s) + '</div><h3 style="margin:4px 0 4px">이 달에 추가할 제품</h3>' +
     '<p class="sub" style="margin:0 0 8px">이 작물에 맞는 제품이 위에 있어요. 고르면 이 달 일정에 「직접 추가」로 들어갑니다.</p>' +
     list.map(function(x){
@@ -4599,7 +4601,7 @@ function showPest(id, fromPhoto){
     (x.ph ? '<figure><span class="phw"><img src="' + PEST_BASE + 'img/' + esc(x.ph) + '" alt="">' + (x.cr && x.cr.ai ? '<i class="aitag">AI 예시</i>' : "") + '</span><figcaption>자료 사진</figcaption></figure>' : "") + '</div>' +
     '<p class="pcap">AI 사진 소견으로 찾은 자료예요. 확정 진단이 아니니 증상을 함께 맞춰 보며 설명하세요.</p>' : "";
   var wf = wxFlags(), r = pestRisk(x, wf);
-  $("pestDlg").innerHTML = '<div class="psheet"><div class="grab"></div><button type="button" class="px" id="pestX" aria-label="닫기">×</button>' +
+  $("pestDlg").innerHTML = '<div class="psheet"><div class="grab"></div><button type="button" class="px" id="pestX" aria-label="창닫기">✕ 창닫기</button>' +
     cmp + (!cmp && x.ph ? '<div class="pbigw">' + '<img class="pbig" src="' + PEST_BASE + 'img/' + esc(x.ph) + '" alt="">' + (x.cr && x.cr.ai ? '<i class="aitag big">사례 · AI 예시 그림</i>' : "") + '</div>' + credit(x) : cmp && x.ph ? credit(x) : "") +
     '<h3>' + esc(x.n) + ' <span class="badge' + (x.k === "해충" ? " amber" : "") + '">' + esc(x.k) + '</span>' + (r.s >= 2 ? '<span class="badge gold">오늘 주의</span>' : "") + '</h3>' +
     '<p class="sub" style="margin:-6px 0 10px">' + esc(S.crop) + (x.c !== S.crop ? " (" + esc(x.c) + " 자료)" : "") + '</p>' +
@@ -4609,6 +4611,7 @@ function showPest(id, fromPhoto){
     ((x.steps || []).length ? '<h4>✅ 이렇게 관리하세요</h4><ol class="steps">' + x.steps.map(function(s){ return '<li' + (s.drug ? ' class="drug"' : "") + '>' + esc(s.t) + "</li>"; }).join("") + '</ol>' : "") +
     '<div class="warnbox"><b>현장 상담 포인트</b><ul><li>방제는 이 작물에 <b>등록된 약제</b>를 라벨대로 쓰도록 안내하세요.</li><li>피해 뒤 수세 회복·영양 관리는 <b>설계</b> 탭에서 농가 처방으로 짜세요.</li></ul></div>' +
     '<div class="pbtns"><button type="button" class="go" id="pestSend">농가에 보내기</button><button type="button" id="pestPlan">설계로</button></div>' +
+    '<button type="button" class="pclose" id="pestX2">창닫기</button>' +
     '<p class="sub" style="font-size:12px;margin:10px 0 0">내용 출처: 농촌진흥청 국가농작물병해충관리시스템(NCPMS) 자료를 바탕으로 정리 · <a href="https://ncpms.rda.go.kr/" target="_blank" rel="noopener">원문 보기</a></p></div>';
   $("pestDlg").showModal();
 }
@@ -4982,7 +4985,7 @@ $("view").addEventListener("change", function(e){
 });
 // 병해충 탭: 증상·종류 고르기, 상세 열기, 보내기
 document.addEventListener("click", function(e){
-  var b = e.target.closest("[data-pest],[data-sym],[data-kind],#pestX,#pestSend,#pestPlan,#pestRetry,#phAgain,#phSend,[data-phexp],[data-phshare]"); if (!b) return;
+  var b = e.target.closest("[data-pest],[data-sym],[data-kind],#pestX,#pestX2,#pestSend,#pestPlan,#pestRetry,#phAgain,#phSend,[data-phexp],[data-phshare]"); if (!b) return;
   if (b.dataset.phexp){ showPest(b.dataset.phexp, true); return; }
   if (b.dataset.phshare){ PS.open = b.dataset.phshare; var st = shareText(); PS.open = null; if (navigator.share) navigator.share({text:st}).catch(function(){}); else copy(st); return; }
   if (b.id === "phAgain" || b.id === "phSend"){ askPhoto(); return; }
@@ -4990,7 +4993,7 @@ document.addEventListener("click", function(e){
   if (b.dataset.pest){ showPest(b.dataset.pest); return; }
   if (b.dataset.sym != null){ PS.sym = PS.sym === b.dataset.sym ? "" : b.dataset.sym; draw(); return; }
   if (b.dataset.kind != null){ PS.kind = b.dataset.kind; draw(); return; }
-  if (b.id === "pestX"){ $("pestDlg").close(); return; }
+  if (b.id === "pestX" || b.id === "pestX2"){ $("pestDlg").close(); return; }
   if (b.id === "pestPlan"){ $("pestDlg").close(); S.tab = "plan"; draw(); toView(); return; }
   if (b.id === "pestSend"){ var t = shareText(); if (navigator.share) navigator.share({text:t}).catch(function(){}); else copy(t); }
 });
