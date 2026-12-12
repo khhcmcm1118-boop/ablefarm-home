@@ -3129,6 +3129,13 @@ function pline(x, pn){ // 설계 외 화면용 (월별 일정은 mline)
 }
 
 /* ---------- 사용법 ---------- */
+/* 계산기 희석배수 — 500~1,000배 제품은 사이에 800배를 넣어 500·800·1,000배 세 가지로 (12-12 사용자 지시)
+   히미업(800~1,000배)·임팩트골드·임팩트원(1,000배)·일소가드(500배)처럼 범위가 다른 제품은 그대로 */
+function calcRates(p){
+  var r = p.rates.concat(p.extra || []);
+  if (r.indexOf(500) >= 0 && r.indexOf(1000) >= 0 && r.indexOf(800) < 0) r = r.concat([800]);
+  return r.sort(function(a, b){ return a - b; });
+}
 function dilutionText(pr){
   if (pr.pj.희석배수) return pr.pj.희석배수;
   if (pr.p) return pr.p.rates.map(function(r){ return r.toLocaleString() + "배"; }).join("~") + (pr.p.foliarOnly ? " (엽면살포)" : "");
@@ -3185,7 +3192,7 @@ function productDetail(pn, idx){
     '<dt>규격</dt><dd>' + esc(pj.규격 || "") + ' · ' + esc(pj.분류 || "") + '</dd></dl>' +
     (!dil && !rows.length ? '<p class="sub">홈페이지 자료에 희석배수가 없습니다. 본사에 확인하세요.</p>' : "") + '</div>';
   if (pr.p){
-    h += '<div class="seg"><h4>물에 타는 양</h4><div class="calc" data-pn="' + esc(pn) + '"><select class="cRate">' + pr.p.rates.concat(pr.p.extra || []).map(function(r){ return '<option value="' + r + '">' + r.toLocaleString() + '배</option>'; }).join("") + '</select>' +
+    h += '<div class="seg"><h4>물에 타는 양</h4><div class="calc" data-pn="' + esc(pn) + '"><select class="cRate">' + calcRates(pr.p).map(function(r){ return '<option value="' + r + '">' + r.toLocaleString() + '배</option>'; }).join("") + '</select>' +
       '<select class="cWater"><option value="20">물 20ℓ (말통)</option><option value="100">100ℓ</option><option value="200">200ℓ</option><option value="500">500ℓ</option><option value="1000">1톤</option></select></div><div class="result"></div></div>';
   }
   var cs = cautions(pr);
