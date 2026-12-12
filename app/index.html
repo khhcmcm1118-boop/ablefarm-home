@@ -4519,5 +4519,39 @@ $$('#rkSeg button').forEach(function(b){
 syncTrade();
 if (S.token) start(); else initLogin();
 </script>
+<!-- 앱 설치 안내 (12-12): 안드로이드·PC 크롬=「앱 설치」 단추, 아이폰=공유→홈 화면에 추가 안내, 카톡 안=브라우저로 열기.
+     설치된 앱(standalone)에서는 안 뜨고, × 누르면 다시 안 뜬다(/install/ 링크로 오면 다시 뜸). 다른 화면 코드와 섞이지 않게 따로 둔다 -->
+<style>
+  #afInst{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:45;display:flex;align-items:center;gap:10px;
+    padding:12px 12px 12px 14px;border-radius:14px;background:#0f172a;color:#fff;font-size:14px;line-height:1.45;box-shadow:0 6px 20px rgba(15,23,42,.35);max-width:560px;margin:0 auto}
+  #afInst[hidden]{display:none}
+  #afInst span{flex:1}
+  #afInst a,#afInst .go{flex:none;border:0;border-radius:999px;padding:9px 15px;font-size:14px;font-weight:800;background:#22c55e;color:#fff;text-decoration:none;font-family:inherit}
+  #afInst .x{flex:none;border:0;background:none;color:#cbd5e1;font-size:20px;padding:0 2px}
+</style>
+<div id="afInst" hidden></div>
+<script>
+(function(){
+  var ua = navigator.userAgent, bar = document.getElementById("afInst"), ev = null;
+  if (matchMedia("(display-mode: standalone)").matches || navigator.standalone === true) return;
+  try { if (/[?&]install=1/.test(location.search)) localStorage.removeItem("af-app-install-x"); else if (localStorage.getItem("af-app-install-x") === "1") return; } catch(e){}
+  function show(h){ bar.innerHTML = h + '<button type="button" class="x" aria-label="닫기">×</button>'; bar.hidden = false; }
+  bar.addEventListener("click", function(e){
+    if (e.target.classList.contains("x")){ bar.hidden = true; try { localStorage.setItem("af-app-install-x", "1"); } catch(err){} }
+    if (e.target.classList.contains("go") && ev){ ev.prompt(); ev.userChoice.then(function(){ bar.hidden = true; ev = null; }); }
+  });
+  if (/KAKAOTALK/i.test(ua)){
+    show('<span>카카오톡 안에서는 설치가 안 돼요.</span><a href="kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href) + '">브라우저로 열기</a>');
+    return;
+  }
+  window.addEventListener("beforeinstallprompt", function(e){
+    e.preventDefault(); ev = e;
+    show('<span><b>출하앱</b>을 앱으로 설치하면 아이콘으로 바로 열려요.</span><button type="button" class="go">앱 설치</button>');
+  });
+  if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1))
+    show('<span><b>공유 ⬆</b> → <b>「홈 화면에 추가」</b>를 누르면 앱으로 설치돼요.</span>');
+  window.addEventListener("appinstalled", function(){ bar.hidden = true; });
+})();
+</script>
 </body>
 </html>
