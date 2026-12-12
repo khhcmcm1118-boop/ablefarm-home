@@ -5707,7 +5707,7 @@ function afAfterLogin(fn){ if (window.AF_AUTHED) fn(); else (window.AF_WAIT = wi
     (window.AF_WAIT || []).splice(0).forEach(function(f){ try { f(); } catch(e){} });
   }
   function loadUsers(){
-    $("lgMsg").textContent = "";
+    $("lgMsg").textContent = KICK; KICK = "";
     call("api_users").then(function(us){
       var sel = $("lgName");
       sel.innerHTML = '<option value="">이름을 고르세요</option>' + us.map(function(u){ return '<option value="' + esc(u.name) + '">' + esc(u.name) + ' · ' + esc(u.role) + '</option>'; }).join("");
@@ -5722,7 +5722,7 @@ function afAfterLogin(fn){ if (window.AF_AUTHED) fn(); else (window.AF_WAIT = wi
     call("api_login", name, pin).then(function(d){
       var m = d.me || {};
       try {
-        localStorage.setItem("af-auth", JSON.stringify({ n:m.name, r:m.role, x:Date.now() + DAYS*864e5 }));
+        localStorage.setItem("af-auth", JSON.stringify({ n:m.name, r:m.role, x:Date.now() + DAYS*864e5, t:Date.now() }));
         localStorage.setItem("af-lastname", m.name);
         var mi = me(); if (!mi.name){ mi.name = m.name; localStorage.setItem("af-me", JSON.stringify(mi)); }
       } catch(e){}
@@ -5732,15 +5732,41 @@ function afAfterLogin(fn){ if (window.AF_AUTHED) fn(); else (window.AF_WAIT = wi
   }
   $("lgBtn").onclick = login;
   $("lgPin").addEventListener("keydown", function(e){ if (e.key === "Enter") login(); });
+  /* 로그아웃·강제 로그아웃 때 이 폰에 남은 농가 정보까지 지운다 (2026-12-12 사장님 지시 — 기기 분실 대비).
+     지우는 것: 로그인·농가명·주소·심은 날·내 정보·마지막 이름·날씨 위치·못 보낸 처방 기록. 남기는 것: 기기 꼬리표·설치 안내·위치 물음 여부 */
+  function wipe(){
+    ["af-auth", "af-field2", "af-me", "af-lastname", "af-loc", "af-planq"].forEach(function(k){ try { localStorage.removeItem(k); } catch(e){} });
+  }
   $("meLogout").onclick = function(){
-    if (!confirm("로그아웃 할까요?")) return;
-    try { localStorage.removeItem("af-auth"); } catch(e){}
-    location.reload();
+    var q = 0; try { q = JSON.parse(localStorage.getItem("af-planq") || "[]").length; } catch(e){}
+    if (!confirm("로그아웃 할까요?\n이 휴대폰에 입력한 농가 이름·주소와 내 정보도 함께 지워집니다." +
+      (q ? "\n\n⚠ 아직 서버로 못 보낸 처방 기록 " + q + "건도 지워집니다. 인터넷이 되는 곳에서 잠시 앱을 켜 두면 자동으로 보내집니다." : ""))) return;
+    wipe(); location.reload();
   };
+  /* 원격 로그아웃 (2026-12-12) — 휴대폰을 잃어버리면 출하앱 시트 「사용자」 탭에서
+     ① 그 사람 줄을 지우거나 E열에 N  또는  ② (출하앱 서버가 out 을 내려주면) 「로그아웃 시각」 칸에 지금 시각
+     을 넣는다. 그 폰은 다음에 앱을 열거나 다시 화면에 띄울 때 서버 명단을 확인하고, 해당되면 농가 정보까지 지우고 로그인 화면으로 돌아간다.
+     인터넷이 없거나 서버가 응답하지 않으면 그대로 둔다(현장에서 앱이 멈추면 안 되므로). */
+  var lastCheck = 0;
+  function remoteCheck(){
+    var a = auth(); if (!a || !navigator.onLine || Date.now() - lastCheck < 10*60*1000) return;
+    lastCheck = Date.now();
+    call("api_users").then(function(us){
+      if (!us || !us.length) return;                       // 명단이 비어 오면(시트 오류 등) 아무도 내보내지 않는다
+      var u = us.filter(function(x){ return x.name === a.n; })[0];
+      var out = u && u.out ? Date.parse(u.out) : 0;
+      if (u && !(out && out > (a.t || 0))) return;
+      wipe();
+      try { sessionStorage.setItem("af-kicked", "1"); } catch(e){}
+      location.reload();
+    }).catch(function(){});
+  }
+  document.addEventListener("visibilitychange", function(){ if (document.visibilityState === "visible") remoteCheck(); });
+  var KICK = ""; try { if (sessionStorage.getItem("af-kicked")){ sessionStorage.removeItem("af-kicked"); KICK = "관리자가 이 기기의 로그인을 해제했어요. 다시 로그인하세요."; } } catch(e){}
   var a = auth();
   var _mb = $("meBtn").onclick;
   $("meBtn").onclick = function(){ var x = auth(); $("meAuth").textContent = x ? x.n + " · " + x.r + " 로 로그인됨 (" + new Date(x.x).toLocaleDateString("ko-KR") + "까지)" : ""; _mb && _mb(); };
-  if (a){ box.classList.add("splash"); setTimeout(enter, 900); }   // 로그인돼 있으면 로고만 잠깐
+  if (a){ box.classList.add("splash"); setTimeout(enter, 900); remoteCheck(); }   // 로그인돼 있으면 로고만 잠깐
   else { document.documentElement.classList.remove("authed"); loadUsers(); }
 })();
 
