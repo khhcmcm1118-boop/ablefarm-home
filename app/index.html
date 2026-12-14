@@ -1156,6 +1156,24 @@ else if (/(\?|&)settle\b/.test(location.search)) location.replace('settle.html')
     <div id="rtList"></div>
   </div>
 
+  <!-- ─── 반품 입고확인 (물류·관리만 — 물건을 받는 사람이 찍는다, 2026-12-14) ─── -->
+  <div class="wrap view hidden" id="v-retin">
+    <div class="card">
+      <div class="row">
+        <b class="grow">반품 입고확인</b>
+        <button class="btn sm ghost" id="riReload">새로고침</button>
+      </div>
+      <div class="tiny muted" style="margin-top:4px">
+        실제로 <b>들어온 수량</b>과 <b>물건 상태</b>를 찍습니다.
+        접수한 수량과 달라도 괜찮습니다 — 덜 온 만큼은 다시 접수할 수 있게 풀립니다.
+      </div>
+      <div class="tiny muted" style="margin-top:6px">
+        ⚠ 여기서도 <b>매출·재고는 바뀌지 않습니다.</b> 관리자가 원장에 반영해야 끝납니다.
+      </div>
+    </div>
+    <div id="riList"></div>
+  </div>
+
   <!-- ─── 🏆 영업 순위 (영업·관리만 — 물류는 탭이 없고 서버도 막는다) ─── -->
   <div class="wrap view hidden" id="v-rank">
     <div class="rk-period">
@@ -1533,6 +1551,8 @@ function buildTabs(role){
   t.push(['stock','재고']);
   // 정산은 영업·관리만. 물류는 남의 거래처 돈을 볼 일이 없다 (서버도 막는다)
   if (role !== '물류') t.push(['settle','정산내역서'], ['ret','반품']);   // 반품 접수 — 영업·관리만 (2026-12-14)
+  // 반품 입고확인 — 물류·관리만. 물건을 받는 사람이 찍는다 (2026-12-14)
+  if (role !== '영업') t.push(['retin','반품입고']);
   $('#tabs').innerHTML = t.map(function(x){
     return '<button data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('');
   $$('#tabs button').forEach(function(b){
@@ -1557,6 +1577,7 @@ function show(v){
   if (v === 'settle') loadSettle();
   if (v === 'rank') loadRank();
   if (v === 'ret') loadReturns();
+  if (v === 'retin') loadRetIn();
 }
 
 /* ═══════════════════ 재고없음 알림 ═══════════════════ */
@@ -4082,6 +4103,227 @@ function renderRtList(){
   });
 }
 $('#rtListReload').addEventListener('click', function(){ loadRtList(); });
+
+/* ═══════════════════ 반품 입고확인 — 물류 (2026-12-14) ═══════════════════
+
+   물건이 실제로 들어왔을 때 **받은 수량**과 **상태(양품/불량)**를 찍는다.
+   · 접수수량이 첫값으로 들어가 있다 — 그대로 와도 되고, 덜 왔으면 고치면 된다
+   · 사유가 「불량」이면 품질 첫값이 불량이다. 물류가 보고 바꿀 수 있다
+     (깨져서 온 「오배송」, 멀쩡한 「불량」이 실제로 있다)
+   · 품질을 바꾸면 들어갈 창고 목록도 바뀐다 — 불량은 불량품 창고로만
+   ⚠ 여기서도 원장·재고는 움직이지 않는다. 그건 ③ 관리의 일이다.
+*/
+var RI = { list: null, quals: ['양품','불량'], whs: [], defectWhs: [], edit: {} };
+
+function loadRetIn(){
+  $('#riList').innerHTML = '<div class="card muted tiny">불러오는 중…</div>';
+  call('api_returnRecvList', S.token, 30).then(function(d){
+    RI.list = d.list || [];
+    RI.quals = d.quals || RI.quals;
+    RI.whs = d.whs || [];
+    RI.defectWhs = d.defectWhs || [];
+    RI.edit = {};
+    (RI.list || []).forEach(function(g){
+      if (g.status !== '접수') return;
+      g.items.forEach(function(it){
+        RI.edit[it.row] = { recv: it.recv, qual: it.qual, wh: it.wh };
+      });
+    });
+    renderRetIn();
+  }).catch(function(e){
+    $('#riList').innerHTML = '<div class="card tiny" style="color:var(--red)">' + esc(e.message) + '</div>';
+  });
+}
+
+/** 그 품질일 때 고를 수 있는 창고 목록 */
+function riWhsFor(qual){ return qual === '불량' ? (RI.defectWhs || []) : (RI.whs || []); }
+
+function renderRetIn(){
+  if (!RI.list || !RI.list.length){
+    $('#riList').innerHTML = '<div class="card muted tiny">최근 30일 안에 들어올 반품이 없습니다.</div>';
+    return;
+  }
+  var cls = { '접수':'b-wait', '입고확인':'b-prep', '반영완료':'b-done',
+              '처분완료':'b-done', '취소':'b-cancel' };
+
+  $('#riList').innerHTML = RI.list.map(function(g){
+    var wait = (g.status === '접수');
+    return '<div class="card" style="margin-top:10px">' +
+      '<div class="row">' +
+        '<b class="grow">' + esc(g.cust) + '</b>' +
+        '<span class="badge ' + (cls[g.status] || 'b-wait') + '">' + esc(g.status) + '</span>' +
+      '</div>' +
+      '<div class="tiny muted" style="margin-top:4px">' + esc(g.id) + ' · 접수 ' + esc(g.date) +
+        (g.rep ? ' · ' + esc(g.rep) : '') +
+        (g.freight ? ' · 운송비 ' + esc(g.freight) : '') +
+        (g.chk ? ' · 확인 ' + esc(g.chk) + (g.chkAt ? ' ' + esc(g.chkAt) : '') : '') +
+      '</div>' +
+      g.items.map(function(it){ return riItemHtml(g, it, wait); }).join('') +
+      (wait
+        ? '<button class="btn dark" data-rirecv="' + esc(g.id) + '" style="width:100%; margin-top:12px">입고확인</button>'
+        : '') +
+    '</div>';
+  }).join('');
+
+  // ── 받은 수량 ──
+  $$('#riList [data-rirow]').forEach(function(el){
+    el.addEventListener('input', function(){
+      var e = RI.edit[el.dataset.rirow]; if (!e) return;
+      // 빈 칸을 0 으로 바꾸지 않는다 — 「안 들어왔다」는 0 을 **일부러** 넣게 한다.
+      // 지우고 그냥 누르면 0개로 저장되는데, 한 번 저장되면 다시 못 찍는다.
+      var raw = String(el.value).trim();
+      if (raw === ''){ e.recv = ''; }
+      else { var n = Number(raw); e.recv = (n >= 0) ? n : 0; }
+      riRefreshRow(el.dataset.rirow);
+      riRefreshBtn();
+    });
+  });
+  // ── 양품/불량 ──
+  $$('#riList [data-riqual]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var row = b.dataset.rirowq, e = RI.edit[row]; if (!e) return;
+      e.qual = b.dataset.riqual;
+      var list = riWhsFor(e.qual);
+      // 품질이 바뀌면 창고가 그 목록에 없을 수 있다 — 하나뿐이면 저절로, 아니면 다시 고르게
+      if (list.indexOf(e.wh) === -1) e.wh = (list.length === 1 ? list[0] : '');
+      renderRetIn();
+    });
+  });
+  // ── 창고 ──
+  $$('#riList [data-riwh]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var row = b.dataset.riwhrow, e = RI.edit[row]; if (!e) return;
+      e.wh = b.dataset.riwh;
+      renderRetIn();
+    });
+  });
+  // ── 저장 ──
+  $$('#riList [data-rirecv]').forEach(function(b){
+    b.addEventListener('click', function(){ riSubmit(b.dataset.rirecv, b); });
+  });
+  riRefreshBtn();
+}
+
+/** 빈 칸이나 창고를 안 고른 줄이 있으면 그 건의 「입고확인」을 막는다 */
+function riRefreshBtn(){
+  (RI.list || []).forEach(function(g){
+    if (g.status !== '접수') return;
+    var btn = document.querySelector('#riList [data-rirecv="' + g.id + '"]');
+    if (!btn) return;
+    var bad = false;
+    g.items.forEach(function(it){
+      var e = RI.edit[it.row] || {};
+      if (e.recv === '' || e.recv === null || e.recv === undefined) bad = true;
+      if (!e.wh) bad = true;
+      if (Number(e.recv) > it.qty) bad = true;
+    });
+    btn.disabled = bad;
+    btn.textContent = bad ? '덜 적힌 칸이 있습니다' : '입고확인';
+  });
+}
+
+function riItemHtml(g, it, wait){
+  var e = RI.edit[it.row] || { recv: it.recv, qual: it.qual, wh: it.wh };
+  var head = '<div style="margin-top:10px; padding-top:10px; border-top:1px dashed var(--in-line)">' +
+    '<div class="tiny"><b>' + esc(it.prod) + ' ' + esc(it.size) + '</b> · 접수 ' + num(it.qty) + '개</div>' +
+    '<div class="tiny muted">당초 출하 ' + esc(it.oDate) + ' · 사유 ' + esc(it.why) +
+      (it.memo ? ' · ' + esc(it.memo) : '') + '</div>';
+
+  if (!wait){
+    return head +
+      '<div class="tiny" style="margin-top:4px">받은 <b>' + num(it.recv) + '개</b>' +
+        (it.qual ? ' · ' + esc(it.qual) : '') + (it.wh ? ' → ' + esc(it.wh) : '') +
+        (it.qty - it.recv ? ' <span style="color:var(--amber)">· 덜 옴 ' + num(it.qty - it.recv) + '개</span>' : '') +
+      '</div></div>';
+  }
+
+  var quals = (RI.quals || []).map(function(q){
+    return '<button data-riqual="' + esc(q) + '" data-rirowq="' + it.row + '"' +
+      (e.qual === q ? ' class="on"' : '') + '>' + esc(q) + '</button>';
+  }).join('');
+  var list = riWhsFor(e.qual);
+  var whs = list.map(function(w){
+    return '<button data-riwh="' + esc(w) + '" data-riwhrow="' + it.row + '"' +
+      (e.wh === w ? ' class="on"' : '') + '>' + esc(w) + '</button>';
+  }).join('');
+
+  return head +
+    '<div class="row" style="margin-top:8px; align-items:center; gap:8px">' +
+      '<span class="tiny muted" style="flex:none">받은 수량</span>' +
+      '<input data-rirow="' + it.row + '" type="number" inputmode="numeric" min="0" max="' + it.qty + '"' +
+        ' value="' + e.recv + '" style="flex:1; min-width:0">' +
+      '<span class="tiny muted" style="flex:none">／ ' + num(it.qty) + '개</span>' +
+    '</div>' +
+    '<div class="chips" style="margin-top:8px">' + quals + '</div>' +
+    '<div class="chips" style="margin-top:6px">' + whs + '</div>' +
+    '<div class="tiny" id="riNote' + it.row + '" style="margin-top:6px">' + riNoteFor(it, e) + '</div>' +
+  '</div>';
+}
+
+/** 줄마다 아래에 뜨는 한 줄 안내 — 덜 왔는지, 어디로 가는지 */
+function riNoteFor(it, e){
+  if (e.recv === '' || e.recv === null || e.recv === undefined)
+    return '<span style="color:var(--red)">받은 수량을 넣으세요. 안 들어왔으면 0 을 넣습니다.</span>';
+  if (e.recv > it.qty) return '<span style="color:var(--red)">접수한 ' + num(it.qty) + '개보다 많습니다. 더 왔으면 영업이 따로 접수해야 합니다.</span>';
+  if (!e.wh) return '<span style="color:var(--red)">' + esc(e.qual) + '이 들어갈 창고를 고르세요.</span>';
+  var left = it.qty - e.recv;
+  var where = '<span class="muted">' + esc(e.qual) + ' → ' + esc(e.wh) +
+    (e.qual === '불량' ? ' (재고에 넣지 않고 보관)' : '') + '</span>';
+  if (e.recv === 0) return '<span style="color:var(--amber)">안 들어옴</span> · ' + where;
+  if (left > 0) return '<span style="color:var(--amber)">' + num(left) + '개 덜 옴 — 다시 접수할 수 있게 풀립니다</span> · ' + where;
+  return where;
+}
+
+function riRefreshRow(row){
+  var el = document.getElementById('riNote' + row);
+  if (!el) return;
+  var it = null;
+  (RI.list || []).forEach(function(g){
+    g.items.forEach(function(x){ if (String(x.row) === String(row)) it = x; });
+  });
+  if (it) el.innerHTML = riNoteFor(it, RI.edit[row] || {});
+}
+
+function riSubmit(id, btn){
+  var g = null;
+  (RI.list || []).forEach(function(x){ if (x.id === id) g = x; });
+  if (!g) return;
+
+  var items = [], bad = '', got = 0, short = 0;
+  g.items.forEach(function(it){
+    var e = RI.edit[it.row] || {};
+    if (e.recv === '' || e.recv === null || e.recv === undefined)
+      bad = bad || (it.prod + ' — 받은 수량이 비어 있습니다. 안 들어왔으면 0 을 넣으세요.');
+    if (!e.wh) bad = bad || (it.prod + ' — 창고를 고르세요.');
+    if (Number(e.recv) > it.qty) bad = bad || (it.prod + ' — 받은 수량이 접수보다 많습니다.');
+    got += Number(e.recv) || 0;
+    short += it.qty - (Number(e.recv) || 0);
+    // 제품·접수수량을 같이 보낸다 — 서버가 줄 번호만 믿지 않고 내용까지 대조한다
+    items.push({ row: it.row, recv: Number(e.recv), qual: e.qual, wh: e.wh,
+                 prod: it.prod, qty: it.qty });
+  });
+  if (bad){ ask({ title: '확인할 수 없습니다', text: bad, ok: '닫기' }); return; }
+
+  var msg = g.cust + ' 반품 ' + id + ' 을 입고확인합니다.\n\n받은 수량 합계 ' + num(got) + '개';
+  if (short > 0) msg += '\n접수보다 ' + num(short) + '개 덜 왔습니다 — 그만큼은 다시 접수할 수 있게 풀립니다.';
+  if (got === 0) msg += '\n\n하나도 들어오지 않은 것으로 적습니다.';
+  msg += '\n\n매출·재고는 아직 바뀌지 않습니다. 관리자가 원장에 반영해야 끝납니다.';
+
+  confirmBox(msg, { title: '입고확인', ok: '확인했습니다', kind: short > 0 ? 'amber' : '' }).then(function(yes){
+    if (!yes) return;
+    btn.disabled = true; btn.textContent = '저장 중…';
+    call('api_returnRecv', S.token, id, { items: items }).then(function(d){
+      toast('입고확인 — ' + num(d.got) + '개');
+      loadRetIn();
+    }).catch(function(e){
+      btn.disabled = false; btn.textContent = '입고확인';
+      ask({ title: '확인하지 못했습니다', text: e.message, ok: '닫기' });
+    });
+  });
+}
+
+$('#riReload').addEventListener('click', function(){ loadRetIn(); });
+
 
 /* ═══════════════════ 재고 ═══════════════════ */
 $('#btnStockReload').addEventListener('click', loadStock);
