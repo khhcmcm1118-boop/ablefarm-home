@@ -812,7 +812,7 @@ else if (/(\?|&)settle\b/.test(location.search)) location.replace('settle.html')
 
       <div class="row" style="gap:8px; margin-top:4px">
         <div class="grow"><label class="f">발주일</label><input id="fDate" type="date"></div>
-        <div class="grow"><label class="f">출하예정일</label><input id="fShip" type="date"></div>
+        <div class="grow" id="shipBox"><label class="f">출하예정일</label><input id="fShip" type="date"></div>
       </div>
       <div class="row" style="margin-top:8px">
         <button class="btn sm ghost shipq" data-ship="0">오늘</button>
@@ -872,8 +872,14 @@ else if (/(\?|&)settle\b/.test(location.search)) location.replace('settle.html')
     </div>
 
     <div class="card">
+      <div class="tiny hidden" id="retNote" style="margin-top:10px; padding:9px 11px; border-radius:9px; background:rgba(245,158,11,.12); color:var(--amber)">
+        <b>반품 접수</b> — 이 건은 <b>전부 반품</b>입니다. 수량은 <b>+ 로</b> 넣으세요.
+        한 건에 판매와 반품을 섞을 수 없습니다.<br>
+        반품 사유·운송비 부담(거래처부담·자체부담)은 아래 <b>비고</b>에 적어 주세요.
+      </div>
+
       <!-- 창고를 품목 바로 위에 둔다 — 재고가 모자라면 그 자리에서 창고를 바꿔 고르도록 -->
-      <label class="f" style="margin-top:0">출고창고</label>
+      <label class="f" style="margin-top:0" id="whLabel">출고창고</label>
       <div class="chips" id="whChips"></div>
 
       <div class="row" style="margin-top:14px">
@@ -884,6 +890,7 @@ else if (/(\?|&)settle\b/.test(location.search)) location.replace('settle.html')
       <div id="stockWarn"></div>
       <div class="tiny muted" style="margin-top:9px">
         샘플은 품목마다 따로 켭니다 — 한 주문에 샘플과 판매를 섞어 넣어도 됩니다.
+        <br><b>반품</b>은 켜는 순간 그 건 전체가 반품이 됩니다 (판매와 섞을 수 없습니다).
       </div>
     </div>
 
@@ -1094,59 +1101,25 @@ else if (/(\?|&)settle\b/.test(location.search)) location.replace('settle.html')
   <div class="wrap view hidden" id="v-ret">
     <div class="card">
       <div class="row">
-        <b class="grow">반품 접수</b>
+        <b class="grow">반품</b>
       </div>
       <div class="tiny muted" style="margin-top:4px">
-        접수만 됩니다 — <b>매출·재고·세금계산서는 아직 바뀌지 않습니다.</b>
-        물건이 창고에 들어온 뒤 물류가 확인하고 관리자가 반영합니다.
-      </div>
-
-      <label class="f">거래처</label>
-      <div id="rtCustPicked" class="hidden">
-        <div class="row">
-          <div class="grow">
-            <div class="big" id="rtCustName"></div>
-            <div class="tiny muted" id="rtCustWhere"></div>
-          </div>
-          <button class="btn sm ghost" id="rtCustChange">변경</button>
-        </div>
-      </div>
-      <div id="rtCustSearchBox">
-        <input id="rtCustQ" type="text" placeholder="거래처 이름 입력" autocomplete="off">
-        <div class="picker" id="rtCustList"></div>
-      </div>
-
-      <div id="rtHead" class="hidden">
-        <label class="f">반품 접수일</label>
-        <input id="rtDate" type="date">
-        <label class="f">양품 받는 창고 <span class="muted tiny">— 다시 팔 수 있는 것</span></label>
-        <div class="chips" id="rtWhChips"></div>
-        <label class="f">불량품 받는 창고 <span class="muted tiny">— 같은 창고 「불량」 칸에 따로 쌓입니다</span></label>
-        <div class="chips" id="rtBadWhChips"></div>
-        <div class="tiny muted" id="rtWhNote" style="margin-top:6px"></div>
-        <label class="f">반품 운송비</label>
-        <div class="chips" id="rtFreightChips"></div>
-        <label class="f">비고</label>
-        <input id="rtMemo" type="text" placeholder="예: 거래처 차량편 · 금요일 도착 예정">
+        반품 접수는 <b>「주문 입력」</b> 화면에서 합니다 — 품목의 <b>「반품」</b>을 켜고 수량을
+        <b>+ 로</b> 넣으면 됩니다. 여기서는 접수된 반품을 보고, 아직 물류가 받기 전이면 취소합니다.
       </div>
     </div>
 
-    <div class="card hidden" id="rtItemCard" style="margin-top:14px">
+    <!-- ③ 원장 반영 — 관리만 (2026-12-14 오후). 여기서 비로소 매출이 깎인다 -->
+    <div class="card hidden" id="lgCard" style="margin-top:14px">
       <div class="row">
-        <b class="grow">반품할 품목</b>
-        <button class="btn sm ghost" id="rtReload">새로고침</button>
+        <b class="grow">원장에 반영할 반품</b>
+        <button class="btn sm ghost" id="lgReload">새로고침</button>
       </div>
       <div class="tiny muted" style="margin-top:4px">
-        이 거래처에 <b>실제로 나간 것</b>만 나옵니다 (원장 기준). 당초 출하일과 단가가 그대로 따라붙어,
-        나중에 수정세금계산서를 끊을 때 어느 건의 반품인지 알 수 있습니다.
+        물류가 입고확인을 마친 건입니다. <b>반영을 누르면 그때 매출이 깎입니다</b> —
+        「일자별전체」에 마이너스 줄이 들어갑니다. 재고는 입고확인 때 이미 옮겼습니다.
       </div>
-      <input id="rtItemQ" type="text" placeholder="제품 이름으로 좁히기" autocomplete="off" style="margin-top:10px">
-      <div id="rtItems"></div>
-    </div>
-
-    <div class="card hidden" id="rtSumCard" style="margin-top:14px">
-      <div id="rtSum"></div>
-      <button class="btn dark" id="rtSubmit" style="width:100%; margin-top:10px">반품 접수</button>
+      <div id="lgList" style="margin-top:10px"></div>
     </div>
 
     <div class="row" style="margin:18px 0 0">
@@ -2057,8 +2030,15 @@ function syncTrade(){
 /* ═══════════════════ 품목 ═══════════════════ */
 $('#btnAddItem').addEventListener('click', function(){ addItem(); });
 function addItem(seed){
-  S.items.push(seed || { prod:'', size:'', qty:'', price:'', sample:false });
+  /* ⚠ 반품 중에 품목을 더하면 새 줄도 **반품**이어야 한다.
+     안 그러면 새 줄만 체크가 꺼진 채 판매처럼 보이는데 저장하면 반품으로 들어간다
+     (2026-12-14 점검에서 잡힌 것). 사장님이 정하신 「하나 켜면 전부 반품」을 지킨다. */
+  var ret = (S.items.length && typeof isReturn === 'function') ? isReturn() : false;
+  var it = seed || { prod:'', size:'', qty:'', price:'', sample:false };
+  if (it.ret === undefined) it.ret = ret;
+  S.items.push(it);
   renderItems();
+  if (typeof applyReturnMode === 'function') applyReturnMode();
 }
 function prodOptions(sel){
   var opts = ['<option value="">제품 선택</option>'];
@@ -2084,14 +2064,21 @@ function renderItems(){
             (isNhTrade() ? '농협' : '시판') + ')</span></label>' +
           '<input class="i-price" type="number" inputmode="numeric" min="0" step="10" value="' + esc(it.price) + '"></div>' +
       '</div>' +
-      '<label class="sampleToggle">' +
-        '<input type="checkbox" class="i-sample"' + (it.sample ? ' checked' : '') + '>' +
-        '<span class="grow">샘플</span>' +
-        (it.sample ? '<span class="badge b-sample">매출 집계 제외</span>' : '') +
-      '</label>' +
+      '<div class="line">' +
+        '<label class="sampleToggle">' +
+          '<input type="checkbox" class="i-sample"' + (it.sample ? ' checked' : '') + '>' +
+          '<span class="grow">샘플</span>' +
+        '</label>' +
+        '<label class="sampleToggle">' +
+          '<input type="checkbox" class="i-return"' + (it.ret ? ' checked' : '') +
+            (S.edit ? ' disabled' : '') + '>' +
+          '<span class="grow">반품</span>' +
+        '</label>' +
+      '</div>' +
       '<div class="row" style="margin-top:8px">' +
-        '<div class="grow tiny muted">금액 <b style="color:var(--ink)">' +
-            won((Number(it.qty)||0) * (Number(it.price)||0)) + '</b></div>' +
+        '<div class="grow tiny muted">금액 <b style="color:' + (it.ret ? 'var(--amber)' : 'var(--ink)') + '">' +
+            (it.ret ? '−' : '') + won((Number(it.qty)||0) * (Number(it.price)||0)) + '</b>' +
+            (it.sample ? ' <span class="badge b-sample">매출 집계 제외</span>' : '') + '</div>' +
         (S.items.length > 1 ? '<button class="x" data-del="' + i + '">삭제</button>' : '') +
       '</div>' +
     '</div>';
@@ -2118,6 +2105,14 @@ function renderItems(){
     box.querySelector('.i-sample').addEventListener('change', function(){
       S.items[i].sample = this.checked; renderItems();
     });
+    box.querySelector('.i-return').addEventListener('change', function(){
+      // 한 건에 판매와 반품을 섞을 수 없다 — 하나를 켜면 모두 켜지고, 하나를 끄면 모두 꺼진다
+      // (2026-12-14 오후 사장님 확정. 물류가 「보낼 것」과 「받을 것」을 한 장에서 보면 사고가 난다)
+      var on = this.checked;
+      S.items.forEach(function(x){ x.ret = on; });
+      renderItems();
+      applyReturnMode();
+    });
   });
   $$('#items [data-del]').forEach(function(b){
     b.addEventListener('click', function(){
@@ -2126,6 +2121,27 @@ function renderItems(){
   });
   sumUp();
 }
+/* ── 반품 모드 (2026-12-14 오후) ──────────────────────────────────────
+   사장님 지시로 반품 전용 접수 화면을 없애고 **주문 입력 화면에서 「샘플」 옆 「반품」**을
+   켜서 접수한다. 수량은 + 로 넣고, 마이너스 부호는 ③ 이 원장에 넣을 때 붙인다.
+
+   ⚠ 화면만 같이 쓰고 **저장은 「반품」 시트로** 간다 (submitReturn).
+     주문접수 시트에 넣으면 물류 「보낼 것」 목록에 반품이 뜨고,
+     재고도 거꾸로 빠진다 (stockMap_ 이 주문 줄을 출고로 세기 때문). */
+function isReturn(){
+  return S.items.some(function(it){ return !!it.ret; });
+}
+
+/** 반품이면 화면의 말을 바꾼다 — 창고는 「받을 창고」, 단추는 「반품 접수」 */
+function applyReturnMode(){
+  var r = isReturn();
+  $('#retNote').classList.toggle('hidden', !r);
+  $('#whLabel').textContent = r ? '반품 받을 창고' : '출고창고';
+  $('#shipBox').classList.toggle('hidden', r);   // 반품은 출하예정일이 없다
+  $('#btnSubmit').textContent = r ? '반품 접수' : (S.edit ? '수정 저장' : '주문 저장');
+  sumUp();
+}
+
 function softAmount(box, i){
   var it = S.items[i];
   box.querySelector('.tiny b').textContent = won((Number(it.qty)||0) * (Number(it.price)||0));
@@ -2160,6 +2176,7 @@ function refillPrices(){
 }
 /** 고른 창고에 재고가 모자란 품목을 찾아 알려준다 (다른 창고에 있으면 그 창고를 일러준다) */
 function shortItems(){
+  if (isReturn()) return [];   // 반품은 **들어오는** 물건이다 — 재고가 모자랄 일이 없다
   if (!S.wh) return [];
   var out = [];
   S.items.forEach(function(it){
@@ -2218,9 +2235,12 @@ function sumUp(){
     var amt = (Number(it.qty)||0) * (Number(it.price)||0);
     if (it.sample) sample += amt; else sale += amt;
   });
-  $('#sumTotal').textContent = won(sale + sample);
+  var ret = isReturn();
+  $('#sumTotal').textContent = (ret && (sale + sample) ? '−' : '') + won(sale + sample);
   renderStockWarn();
-  $('#sumNote').textContent = sample ? '(샘플 ' + won(sample) + ' 포함)' : '';
+  $('#sumNote').textContent = ret
+    ? '반품 — 매출에서 깎을 금액입니다 (관리가 원장에 반영할 때 깎입니다)'
+    : (sample ? '(샘플 ' + won(sample) + ' 포함)' : '');
 }
 
 /* ═══════════════════ 날짜 버튼 ═══════════════════ */
@@ -2246,9 +2266,10 @@ function markShipQuick(){
 $('#btnSubmit').addEventListener('click', function(){
   if (!S.rep){ toast('담당자를 고르세요.', 'err'); return; }
   if (!S.cust){ toast('거래처를 고르세요.', 'err'); return; }
-  if (!S.wh){ toast('출고창고를 고르세요.', 'err'); return; }
+  if (!S.wh){ toast(isReturn() ? '반품 받을 창고를 고르세요.' : '출고창고를 고르세요.', 'err'); return; }
   var items = S.items.filter(function(it){ return it.prod && Number(it.qty) > 0; });
   if (!items.length){ toast('제품과 수량을 넣으세요.', 'err'); return; }
+  if (isReturn()){ submitReturn(items); return; }
   // 택배 송장에는 받는 분 이름이 반드시 들어간다 — 주소가 있는데 이름이 없으면 막는다
   if ($('#fAddr').value.trim() && !$('#fRcpt').value.trim()){
     toast('받는 분 이름을 넣으세요 — 송장에 필요합니다.', 'err');
@@ -2354,7 +2375,78 @@ function resetForm(){
   S.items = [];
   addItem();
   $('#fMemo').value = '';
+  applyReturnMode();        // 반품 모드도 같이 풀린다 (창고 라벨·단추·출하예정일)
   window.scrollTo(0, 0);
+}
+
+/* ═══════════════════ 반품 접수 (2026-12-14 오후) ═══════════════════
+
+   주문과 **같은 화면**에서 받되, 저장은 「반품」 시트로 보낸다 (api_returnAdd).
+   주문접수 시트에 넣으면 안 되는 이유는 isReturn() 머리말에 적어 두었다.
+
+   여기서 고르는 것은 **받을 창고** 하나뿐이다.
+     · 양품/불량은 물건을 본 **물류가 ② 반품입고에서** 찍는다
+     · 반품 사유·운송비 부담은 **비고**에 적는다
+   서버가 막는 것은 과다 반품 하나다 — 그 거래처에 나간 적 없는 수량은 받지 않는다. */
+function submitReturn(items){
+  if (S.edit){
+    ask({ title: '주문을 수정하는 중에는 반품으로 바꿀 수 없습니다',
+          text: '수정을 끝내거나 취소한 뒤에 반품으로 새로 접수해 주세요.',
+          ok: '닫기', kind: 'amber' });
+    return;
+  }
+  var nh = $('#fNh').value.trim();
+  var isNh = !!(nh && $('#fDelivery').checked);
+  var total = items.reduce(function(a, it){
+    return a + Number(it.qty) * (it.sample ? 0 : (Number(it.price)||0));
+  }, 0);
+
+  var checks = [];
+  var noPrice = items.filter(function(it){ return !Number(it.price) && !it.sample; });
+  if (noPrice.length){
+    checks.push({ title: '단가가 0원인 품목이 ' + noPrice.length + '건 있습니다',
+      text: '단가가 0이면 나중에 깎을 매출도 0입니다. 그대로 접수할까요?',
+      ok: '그대로 접수', kind: 'amber' });
+  }
+  checks.push({
+    title: '반품으로 접수할까요?',
+    text: S.cust.name + ' · 받을 창고 ' + S.wh + ' · ' + (isNh ? '농협' : '시판') +
+      (S.me && S.me.role !== '영업' ? '\n담당자 ' + S.rep : '') + '\n' +
+      items.map(function(it){
+        return '· ' + it.prod + (it.size ? ' ' + it.size : '') + ' × ' + it.qty +
+               (it.sample ? ' (샘플)' : '');
+      }).join('\n') +
+      '\n합계 −' + won(total) +
+      '\n\n접수만 됩니다 — 매출·재고는 아직 바뀌지 않습니다.\n' +
+      '물류가 물건을 받아 확인하고, 관리가 원장에 반영해야 끝납니다.',
+    ok: '반품 접수', kind: 'green'
+  });
+
+  askAll(checks).then(function(ok){
+    if (!ok) return;
+    var payload = {
+      date: $('#fDate').value,
+      cust: S.cust.name, rep: S.rep, wh: S.wh,
+      trade: isNh ? '농협' : '시판',
+      memo: $('#fMemo').value,
+      items: items.map(function(it){
+        return { prod: it.prod, size: it.size, qty: Number(it.qty),
+                 price: Number(it.price)||0, sample: !!it.sample };
+      })
+    };
+    $('#btnSubmit').disabled = true;
+    $('#btnSubmit').textContent = '접수 중…';
+    call('api_returnAdd', S.token, payload).then(function(d){
+      toast('반품을 접수했습니다 · ' + d.id + ' · ' + d.count + '품목', 'ok');
+      $('#btnSubmit').disabled = false;
+      resetForm();
+      show('ret');
+    }).catch(function(e){
+      $('#btnSubmit').disabled = false;
+      applyReturnMode();
+      ask({ title: '접수하지 못했습니다', text: e.message || '', ok: '닫기', kind: 'amber' });
+    });
+  });
 }
 
 /* ═══════════════════ 내 주문 ═══════════════════ */
@@ -2478,7 +2570,7 @@ function setEdit(g){
   S.edit = g ? { oid: g.oid, cust: g.cust, wh: g.wh, items: g.items || [] } : null;
   $('#editBar').classList.toggle('hidden', !S.edit);
   if (S.edit) $('#editWhat').textContent = g.cust + ' · 주문번호 ' + g.oid;
-  $('#btnSubmit').textContent = S.edit ? '수정 저장' : '주문 저장';
+  applyReturnMode();   // 단추 글씨·창고 라벨을 지금 모드(주문/반품)에 맞춘다
 }
 $('#btnEditStop').addEventListener('click', function(){
   setEdit(null);
@@ -3781,310 +3873,112 @@ function refreshStockCache(){
   }).catch(function(){});
 }
 
-/* ═══════════════════ 반품 접수 (2026-12-14) ═══════════════════
-   접수만 한다 — 매출·재고·세금계산서는 하나도 바뀌지 않는다.
-   물건이 창고에 들어온 뒤 ② 물류 확인 → ③ 관리 반영 이 남아 있다 (반품.gs 머리말).
+/* ═══════════════════ 반품 — 보기 · ③ 원장 반영 (2026-12-14) ═══════════════════
 
-   품목을 사람이 타자로 치지 않고 **원장에 실제로 나간 줄에서 고르게** 한다.
-   그래야 당초 출하일·단가·출하구분이 틀리지 않고, 같은 물건을 두 번 반품하는 일도 막힌다. */
-var RT = {
-  cust: null, items: null, sel: {}, list: null,
-  reasons: ['불량','오배송','주문착오','과잉재고','기타'],
-  freights: ['거래처부담','자체부담'], freight: '',
-  defectWhs: [], defectWhy: '불량',
-  wh: '', whBad: ''
-};
+   접수는 여기가 아니라 **「주문 입력」 화면**에서 한다 (2026-12-14 오후 사장님 지시
+   『샘플 옆에 반품을 선택할 수 있도록 하고 수량은 +로 입력』). 반품 전용 접수 폼은 없앴다 —
+   고를 것이 너무 많았고, 예전 출고 리스트는 『언제 출고된 제품인지 확인이 어렵다』는 지적이었다.
+
+   이 화면이 하는 일은 둘이다.
+     · 접수된 반품 보기 — 영업은 자기 거래처, 관리는 전부. 아직 안 받은 건은 취소
+     · ③ 원장 반영 — **관리만**. 입고확인까지 끝난 건의 매출을 깎는다
+*/
+var RT = { list: null };
+var LG = { list: null };
 
 function loadReturns(){
-  if (!$('#rtDate').value) $('#rtDate').value = S.today || ymd(new Date());
-  renderRtCust();
+  var admin = !!(S.me && S.me.role === '관리');
+  $('#lgCard').classList.toggle('hidden', !admin);
   loadRtList();
+  if (admin) loadLedger();
 }
 
-/* ── 거래처 고르기 ── */
-function renderRtCustList(q){
-  q = String(q || '').trim();
-  var list = S.custs.filter(function(c){ return !q || c.name.indexOf(q) !== -1; }).slice(0, 60);
-  $('#rtCustList').innerHTML = list.length
-    ? list.map(function(c){
-        var where = [c.si, c.gun].filter(String).join(' ');
-        return '<div data-i="' + S.custs.indexOf(c) + '"><b>' + esc(c.name) + '</b>' +
-               (where ? '<div class="sub">' + esc(where) + (c.wh ? ' · ' + esc(c.wh) : '') + '</div>' : '') +
-               '</div>';
-      }).join('')
-    : '<div class="sub" style="padding:14px">찾는 거래처가 없습니다.</div>';
-  $$('#rtCustList div[data-i]').forEach(function(d){
-    d.addEventListener('click', function(){ pickRtCust(S.custs[Number(d.dataset.i)]); });
-  });
-}
-function renderRtCust(){
-  var on = !!RT.cust;
-  $('#rtCustPicked').classList.toggle('hidden', !on);
-  $('#rtCustSearchBox').classList.toggle('hidden', on);
-  $('#rtHead').classList.toggle('hidden', !on);
-  $('#rtItemCard').classList.toggle('hidden', !on);
-  if (on){
-    $('#rtCustName').textContent = RT.cust.name;
-    $('#rtCustWhere').textContent = [RT.cust.si, RT.cust.gun].filter(String).join(' ');
-  } else {
-    renderRtCustList($('#rtCustQ').value);
-  }
-  renderRtWhChips();
-  renderRtFreightChips();
-  renderRtSum();
-}
-function pickRtCust(c){
-  RT.cust = c; RT.items = null; RT.sel = {};
-  RT.wh = c.wh || S.myWh || '';
-  $('#rtItems').innerHTML = '<div class="card muted tiny" style="margin-top:10px">불러오는 중…</div>';
-  renderRtCust();
-  loadRtItems();
-}
-$('#rtCustQ').addEventListener('input', function(){ renderRtCustList(this.value); });
-$('#rtCustChange').addEventListener('click', function(){
-  RT.cust = null; RT.items = null; RT.sel = {};
-  $('#rtCustQ').value = '';
-  renderRtCust();
-});
-
-/**
- * 받는 창고 — 양품과 불량품을 **따로 고른다** (2026-12-14 사장님 지시).
- * 한 번의 반품에 둘이 섞여 와도 품목마다 사유에 따라 제 창고로 간다.
- *
- * 2026-12-14 오후부터 **양품·불량이 같은 목록**(세 창고)에서 고른다 —
- * 「어디든 반품을 보낼 수 있다」는 사장님 지시. 둘을 같은 창고로 골라도 된다.
- */
-function renderRtWhChips(){
-  $('#rtWhChips').innerHTML = (S.warehouses || []).map(function(w){
-    return '<button data-w="' + esc(w) + '"' + (RT.wh === w ? ' class="on"' : '') + '>' + esc(w) + '</button>';
-  }).join('');
-  $$('#rtWhChips button').forEach(function(b){
-    b.addEventListener('click', function(){ RT.wh = b.dataset.w; renderRtWhChips(); refreshRtTo(); });
-  });
-
-  // 불량품도 세 창고 아무 데나 (2026-12-14 오후). 서버가 못 주면 양품 목록을 그대로 쓴다.
-  var badList = (RT.defectWhs && RT.defectWhs.length) ? RT.defectWhs : (S.warehouses || []);
-  $('#rtBadWhChips').innerHTML = badList.map(function(w){
-    return '<button data-w="' + esc(w) + '"' + (RT.whBad === w ? ' class="on"' : '') + '>' + esc(w) + '</button>';
-  }).join('');
-  $$('#rtBadWhChips button').forEach(function(b){
-    b.addEventListener('click', function(){ RT.whBad = b.dataset.w; renderRtWhChips(); refreshRtTo(); });
-  });
-
-  $('#rtWhNote').innerHTML = '사유가 <b>불량</b>인 품목은 불량품 창고로, 나머지는 양품 창고로 들어갑니다. ' +
-    '세 창고 아무 데나 보낼 수 있고, <b>둘을 같은 창고로 골라도 됩니다</b>. ' +
-    '불량품은 그 창고의 <b>「불량」 칸</b>에 쌓여 팔 수 있는 재고에는 들어가지 않고, ' +
-    '나중에 <b>재생·폐기</b>로 처분합니다 (일부만 재생해도 됩니다).';
-}
-/** 품목 줄마다 적힌 「어느 창고로」 를 다시 그린다 — 창고를 바꾸면 바로 보이게 */
-function refreshRtTo(){
-  $$('#rtItems .item').forEach(function(el){
-    var s = RT.sel[el.dataset.k] || {};
-    var to = el.querySelector('.rt-to');
-    if (to) to.innerHTML = rtToText(s.why);
-  });
-  renderRtSum();
-}
-/** 반품 운송비를 누가 무는지 (2026-12-14 사장님 지시) — 접수할 때 반드시 고른다 */
-function renderRtFreightChips(){
-  $('#rtFreightChips').innerHTML = (RT.freights || []).map(function(w){
-    return '<button data-w="' + esc(w) + '"' + (RT.freight === w ? ' class="on"' : '') + '>' + esc(w) + '</button>';
-  }).join('');
-  $$('#rtFreightChips button').forEach(function(b){
-    b.addEventListener('click', function(){ RT.freight = b.dataset.w; renderRtFreightChips(); renderRtSum(); });
-  });
-}
-
-/* ── 그 거래처가 산 것 (원장) ── */
-function loadRtItems(){
-  if (!RT.cust) return;
-  var who = RT.cust.name;
-  call('api_returnItems', S.token, who).then(function(d){
-    if (!RT.cust || RT.cust.name !== who) return;      // 그 사이 거래처를 바꿨으면 버린다
-    RT.items = d.items || [];
-    if (d.reasons && d.reasons.length) RT.reasons = d.reasons;
-    if (d.freights && d.freights.length) RT.freights = d.freights;
-    if (d.defectWhs && d.defectWhs.length){
-      RT.defectWhs = d.defectWhs;
-      // 고를 곳이 하나뿐이면 미리 골라 둔다 — 누를 것이 하나인데 묻지 않도록
-      if (!RT.whBad && RT.defectWhs.length === 1) RT.whBad = RT.defectWhs[0];
-    }
-    if (d.defectWhy) RT.defectWhy = d.defectWhy;
-    renderRtWhChips();
-    renderRtFreightChips();
-    renderRtItems();
+/* ── ③ 원장 반영 ──
+   고를 것이 없다. 단추 하나다 — 「당월 합산」이든 「마이너스 발급」이든
+   원장에 하는 일은 반품일자로 마이너스 줄 하나를 넣는 것으로 똑같기 때문이다
+   (반품.gs 머리말 ★ 참고). */
+function loadLedger(){
+  $('#lgList').innerHTML = '<div class="muted tiny">불러오는 중…</div>';
+  call('api_ledgerList', S.token).then(function(d){
+    LG.list = d.list || [];
+    renderLedger();
   }).catch(function(e){
-    $('#rtItems').innerHTML = '<div class="card tiny" style="margin-top:10px; color:var(--red)">' +
-      esc(e.message) + '</div>';
+    $('#lgList').innerHTML = '<div class="tiny" style="color:var(--red)">' + esc(e.message || '불러오지 못했습니다') + '</div>';
   });
 }
-function renderRtItems(){
-  var q = $('#rtItemQ').value.trim();
-  if (!RT.items){ return; }
-  if (!RT.items.length){
-    $('#rtItems').innerHTML = '<div class="card muted tiny" style="margin-top:10px">' +
-      '이 거래처로 나간 기록이 원장에 없습니다. 아직 「일자별전체」로 이관되지 않은 주문은 여기 나오지 않습니다.</div>';
-    renderRtSum();
+
+function renderLedger(){
+  var list = LG.list || [];
+  if (!list.length){
+    $('#lgList').innerHTML = '<div class="muted tiny">반영할 반품이 없습니다. 물류가 입고확인을 마치면 여기에 뜹니다.</div>';
     return;
   }
-  var list = RT.items.filter(function(g){ return !q || g.prod.indexOf(q) !== -1; });
-  var shown = list.slice(0, 60);
-  $('#rtItems').innerHTML = shown.map(function(g){
-    var s = RT.sel[g.key] || {};
-    var kindTag = (g.kind && g.kind !== '정상') ? ' · <b style="color:var(--red)">' + esc(g.kind) + '</b>' : '';
-    return '<div class="item" data-k="' + esc(g.key) + '" style="margin-top:10px">' +
-      '<div class="row"><b class="grow">' + esc(g.prod) + ' ' + esc(g.size) + '</b>' +
-        '<span class="tiny muted">' + won(g.price) + '</span></div>' +
-      '<div class="tiny muted" style="margin-top:2px">' +
-        '당초 출하 ' + esc(g.oDate) + ' · 나간 수량 ' + num(g.qty) + '개' +
-        (g.taken ? ' · <b>이미 접수 ' + num(g.taken) + '개</b>' : '') +
-        ' · <b>반품 가능 ' + num(g.left) + '개</b>' + kindTag +
-        (g.trade === '농협' ? ' · <b>농협</b>' : '') +
+  $('#lgList').innerHTML = list.map(function(g){
+    return '<div class="card" style="margin-top:10px">' +
+      '<div class="row">' +
+        '<b class="grow">' + esc(g.cust) + '</b>' +
+        '<span class="badge">' + esc(g.wh || '-') + '</span>' +
       '</div>' +
-      '<div class="row" style="margin-top:8px">' +
-        '<input class="rt-qty grow" type="number" inputmode="numeric" step="1" min="0" max="' + g.left + '"' +
-          ' placeholder="반품 수량 (최대 ' + g.left + ')" value="' + esc(s.qty == null ? '' : s.qty) + '">' +
+      '<div class="tiny muted" style="margin-top:4px">' + esc(g.id) +
+        ' · 입고확인 ' + esc(g.date) + (g.rep ? ' · ' + esc(g.rep) : '') + '</div>' +
+      (g.memo ? '<div class="tiny" style="margin-top:4px">비고: ' + esc(g.memo) + '</div>' : '') +
+      g.items.map(function(it){
+        return '<div class="tiny" style="margin-top:6px; padding-top:6px; border-top:1px dashed var(--in-line)">' +
+          esc(it.prod) + ' ' + esc(it.size) +
+          (it.qual === '불량' ? ' <span class="badge" style="color:var(--amber)">불량</span>' : '') +
+          (it.sample ? ' <span class="badge b-sample">샘플</span>' : '') +
+          ' <b>' + (it.qty ? '−' + num(it.qty) : '0') + '개</b>' +
+          ' · <b>' + (it.amt ? '−' + won(it.amt) : won(0)) + '</b>' +
+          (it.qty ? '' : ' <span class="muted">(안 들어온 줄 — 원장에 넣을 것이 없습니다)</span>') +
+          (it.sample && it.qty ? ' <span class="muted">(거저 드린 것이라 원장에 넣지 않습니다)</span>' : '') +
+          '</div>';
+      }).join('') +
+      '<div class="row" style="margin-top:10px">' +
+        '<b class="grow tiny">합계 −' + num(g.qty) + '개 · −' + won(g.total) + '</b>' +
+        '<button class="btn sm dark" data-lg="' + esc(g.id) + '">원장에 반영</button>' +
       '</div>' +
-      '<div class="chips rt-why" style="margin-top:8px">' +
-        RT.reasons.map(function(w){
-          return '<button data-w="' + esc(w) + '"' + (s.why === w ? ' class="on"' : '') + '>' + esc(w) + '</button>';
-        }).join('') +
-      '</div>' +
-      '<div class="tiny muted rt-to" style="margin-top:6px">' + rtToText(s.why) + '</div>' +
     '</div>';
-  }).join('') + (list.length > shown.length
-    ? '<div class="tiny muted" style="margin-top:10px">' + (list.length - shown.length) +
-      '건 더 있습니다 — 제품 이름으로 좁혀 보세요.</div>' : '');
+  }).join('');
 
-  $$('#rtItems .item').forEach(function(el){
-    var k = el.dataset.k;
-    el.querySelector('.rt-qty').addEventListener('input', function(){
-      var g = rtFind(k);
-      var n = Math.floor(Number(this.value) || 0);
-      if (n > g.left){ n = g.left; this.value = n; toast('반품 가능 수량은 ' + g.left + '개입니다.', 'err'); }
-      if (n <= 0){ delete RT.sel[k]; } else {
-        RT.sel[k] = { qty: n, why: (RT.sel[k] || {}).why || '' };
-      }
-      renderRtSum();
-    });
-    el.querySelectorAll('.rt-why button').forEach(function(b){
-      b.addEventListener('click', function(){
-        if (!RT.sel[k]) RT.sel[k] = { qty: 0, why: '' };
-        RT.sel[k].why = b.dataset.w;
-        el.querySelectorAll('.rt-why button').forEach(function(x){
-          x.classList.toggle('on', x.dataset.w === b.dataset.w);
+  $$('#lgList [data-lg]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var id = b.dataset.lg;
+      var g = (LG.list || []).filter(function(x){ return x.id === id; })[0];
+      if (!g) return;
+      ask({
+        title: '원장에 반영할까요?',
+        text: g.cust + ' · ' + g.id + '\n' +
+              '일자 ' + g.date + ' (물건이 돌아온 날)\n' +
+              '수량 −' + num(g.qty) + '개 · 금액 −' + won(g.total) + '\n\n' +
+              '「일자별전체」에 마이너스 줄이 들어가고 매출이 그만큼 깎입니다.\n' +
+              '되돌리려면 원장에서 직접 지워야 합니다.',
+        ok: '반영', kind: 'green'
+      }).then(function(yes){
+        if (!yes) return;
+        b.disabled = true; b.textContent = '반영 중…';
+        call('api_ledgerApply', S.token, id).then(function(d){
+          if (!d.lines && d.dup){
+            // 원장에는 이미 들어가 있고 상태만 안 내려갔던 줄 — 상태만 닫았다
+            ask({ title: '이미 원장에 들어가 있었습니다',
+                  text: d.dup + '줄이 「' + d.master + '」에 이미 있어 다시 넣지 않았습니다.\n' +
+                        '상태만 「반영완료」로 닫았습니다.',
+                  ok: '확인', kind: 'amber' });
+          } else {
+            toast('원장에 반영했습니다 · ' + d.lines + '줄 · −' + won(d.total) +
+                  (d.samples ? ' (샘플 ' + num(d.samples) + '개 제외)' : '') +
+                  (d.dup ? ' (이미 있던 ' + d.dup + '줄 제외)' : ''), 'ok');
+          }
+          loadLedger(); loadRtList();
+        }).catch(function(e){
+          b.disabled = false; b.textContent = '원장에 반영';
+          ask({ title: '반영하지 못했습니다', text: e.message || '', ok: '닫기', kind: 'amber' });
         });
-        el.querySelector('.rt-to').innerHTML = rtToText(b.dataset.w);
-        renderRtSum();
       });
     });
   });
-  renderRtSum();
 }
-/** 이 품목이 어느 창고로 가는지 — 불량이면 불량품 창고, 아니면 양품 창고 */
-function rtToText(why){
-  if (!why) return '';
-  if (why === RT.defectWhy){
-    return RT.whBad
-      ? '→ <b>' + esc(RT.whBad) + '</b> 의 「불량」 칸으로 받습니다. 팔 수 있는 재고에는 안 들어갑니다.'
-      : '→ <b style="color:var(--red)">불량품 받는 창고를 고르세요.</b>';
-  }
-  return RT.wh
-    ? '→ <b>' + esc(RT.wh) + '</b> 로 받아 재고에 들어갑니다.'
-    : '→ <b style="color:var(--red)">양품 받는 창고를 고르세요.</b>';
-}
-function rtFind(k){
-  var hit = null;
-  (RT.items || []).forEach(function(g){ if (g.key === k) hit = g; });
-  return hit || { left: 0, amt: 0, qty: 1 };
-}
-$('#rtItemQ').addEventListener('input', function(){ renderRtItems(); });
-$('#rtReload').addEventListener('click', function(){ loadRtItems(); });
+$('#lgReload').addEventListener('click', function(){ loadLedger(); });
 
-function rtChosen(){
-  var out = [];
-  Object.keys(RT.sel).forEach(function(k){
-    var s = RT.sel[k], g = rtFind(k);
-    if (!s || !(Number(s.qty) > 0) || !g.prod) return;
-    out.push({ key: k, g: g, qty: Number(s.qty), why: s.why,
-               amt: Math.round(g.amt * Number(s.qty) / g.qty) });
-  });
-  return out;
-}
-function renderRtSum(){
-  var ch = rtChosen();
-  $('#rtSumCard').classList.toggle('hidden', !ch.length);
-  if (!ch.length) return;
-  var qty = 0, amt = 0, noWhy = 0;
-  ch.forEach(function(x){ qty += x.qty; amt += x.amt; if (!x.why) noWhy++; });
-  var noFreight = !RT.freight;
-  var needWh = ch.some(function(x){ return x.why && x.why !== RT.defectWhy; }) && !RT.wh;
-  var needBadWh = ch.some(function(x){ return x.why === RT.defectWhy; }) && !RT.whBad;
-  $('#rtSum').innerHTML =
-    '<div class="row"><b class="grow">' + ch.length + '품목 · ' + num(qty) + '개</b>' +
-      '<b style="color:var(--red)">− ' + won(amt) + '</b></div>' +
-    ch.map(function(x){
-      return '<div class="tiny muted" style="margin-top:6px">· ' + esc(x.g.prod) + ' ' + esc(x.g.size) +
-             ' ' + num(x.qty) + '개 — ' + won(x.amt) + ' (당초 출하 ' + esc(x.g.oDate) + ')' +
-             (x.why ? ' · ' + esc(x.why) : ' · <b style="color:var(--red)">사유를 고르세요</b>') + '</div>';
-    }).join('') +
-    '<div class="tiny muted" style="margin-top:8px">운송비 ' +
-      (RT.freight ? '<b>' + esc(RT.freight) + '</b>' : '<b style="color:var(--red)">고르세요</b>') + '</div>' +
-    (noWhy ? '' : '<div class="tiny muted" style="margin-top:4px">접수하면 관리자에게 메일로 알려갑니다. ' +
-      '<b>이 단계에서는 매출이 깎이지 않습니다.</b></div>');
-  $('#rtSubmit').disabled = !!(noWhy || noFreight || needWh || needBadWh);
-  $('#rtSubmit').textContent = noWhy ? '반품 사유를 고르세요'
-    : needWh ? '양품 받는 창고를 고르세요'
-    : needBadWh ? '불량품 받는 창고를 고르세요'
-    : noFreight ? '반품 운송비 부담을 고르세요' : '반품 접수';
-}
-
-$('#rtSubmit').addEventListener('click', function(){
-  var ch = rtChosen();
-  if (!ch.length){ toast('반품할 품목과 수량을 넣으세요.', 'err'); return; }
-  if (ch.some(function(x){ return !x.why; })){ toast('반품 사유를 고르세요.', 'err'); return; }
-  if (!RT.freight){ toast('반품 운송비를 누가 무는지 고르세요.', 'err'); return; }
-  if (ch.some(function(x){ return x.why !== RT.defectWhy; }) && !RT.wh){
-    toast('양품 받는 창고를 고르세요.', 'err'); return;
-  }
-  if (ch.some(function(x){ return x.why === RT.defectWhy; }) && !RT.whBad){
-    toast('불량품 받는 창고를 고르세요.', 'err'); return;
-  }
-  var qty = 0, amt = 0;
-  ch.forEach(function(x){ qty += x.qty; amt += x.amt; });
-  var bad = ch.filter(function(x){ return x.why === RT.defectWhy; }).length;
-  confirmBox(RT.cust.name + '\n' + ch.length + '품목 · ' + num(qty) + '개 · ' + won(amt) + '\n' +
-    '운송비 ' + RT.freight +
-    (bad ? '\n불량 ' + bad + '품목 → ' + RT.whBad : '') +
-    (ch.length - bad ? '\n양품 ' + (ch.length - bad) + '품목 → ' + RT.wh : '') + '\n\n' +
-    '반품으로 접수합니다. 아직 매출·재고는 바뀌지 않습니다 — 물류가 입고확인해야 재고에 들어갑니다.',
-    { title: '반품 접수', ok: '접수' }).then(function(yes){
-    if (!yes) return;
-    var btn = $('#rtSubmit');
-    btn.disabled = true; btn.textContent = '접수 중…';
-    call('api_returnAdd', S.token, {
-      cust: RT.cust.name, date: $('#rtDate').value,
-      whGood: RT.wh, whBad: RT.whBad,
-      freight: RT.freight, memo: $('#rtMemo').value.trim(),
-      items: ch.map(function(x){
-        return { oDate: x.g.oDate, prod: x.g.prod, size: x.g.size, price: x.g.price,
-                 qty: x.qty, why: x.why };
-      })
-    }).then(function(d){
-      toast('반품 접수 ' + d.id + ' — ' + d.count + '품목');
-      RT.sel = {}; $('#rtMemo').value = '';
-      btn.disabled = false; btn.textContent = '반품 접수';
-      loadRtItems();     // 남은 수량이 줄어든 것을 바로 보여준다
-      loadRtList();
-      renderRtSum();
-    }).catch(function(e){
-      btn.disabled = false; btn.textContent = '반품 접수';
-      ask({ title: '접수하지 못했습니다', text: e.message, ok: '닫기' });
-    });
-  });
-});
-
-/* ── 최근 접수 ── */
 function loadRtList(){
   call('api_returnList', S.token, 60).then(function(d){
     RT.list = d.list || [];
@@ -4112,8 +4006,7 @@ function renderRtList(){
       g.items.map(function(it){
         return '<div class="tiny" style="margin-top:6px; padding-top:6px; border-top:1px dashed var(--in-line)">' +
           esc(it.prod) + ' ' + esc(it.size) + ' <b>' + num(it.qty) + '개</b> · ' + won(it.amt) +
-          '<br><span class="muted">당초 출하 ' + esc(it.oDate) + ' · ' + esc(it.why) +
-          (it.wh ? ' → ' + esc(it.wh) : '') +
+          '<br><span class="muted">' + (it.wh ? esc(it.wh) + ' 입고' : '창고 미정') +
           (it.reuse || it.scrap ? ' · 재생 ' + num(it.reuse) + '개 · 폐기 ' + num(it.scrap) + '개' : '') +
           (it.memo ? ' · ' + esc(it.memo) : '') + '</span></div>';
       }).join('') +
@@ -4132,7 +4025,6 @@ function renderRtList(){
         call('api_returnCancel', S.token, b.dataset.rtcancel).then(function(){
           toast('접수를 취소했습니다.');
           loadRtList();
-          if (RT.cust) loadRtItems();
         }).catch(function(e){ ask({ title: '취소하지 못했습니다', text: e.message, ok: '닫기' }); });
       });
     });
