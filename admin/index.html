@@ -2817,16 +2817,23 @@ function renderStock(){
   var d = S.stock; if (!d) return;
   var q = $('#stQ').value.trim();
   var rows = d.rows.filter(function(r){ return !q || (r.prod + ' ' + r.size).indexOf(q) !== -1; });
+  /* 불량품 칸 — 2026-12-14 오후 사장님 지시. 반품으로 들어온 불량품이 창고에 몇 개 있는지.
+     ⚠ 현재고(팔 수 있는 수)와 **더하지 않는다.** 옛 서버는 bad 를 안 보내므로 없으면 칸을 숨긴다. */
+  var anyBad = rows.some(function(r){ return Number(r.bad) > 0; });
   $('#stockTable').innerHTML =
     '<thead><tr><th>제품</th>' + d.warehouses.map(function(w){ return '<th class="num">' + esc(w) + '</th>'; }).join('') +
-    '<th class="num">합계</th></tr></thead><tbody>' +
+    '<th class="num">합계</th>' + (anyBad ? '<th class="num">불량품</th>' : '') + '</tr></thead><tbody>' +
     (rows.length ? rows.map(function(r){
       return '<tr data-prod="' + esc(r.prod) + '" data-size="' + esc(r.size) + '" title="누르면 입고일과 일자별 출고를 봅니다">' +
         '<td>' + esc(r.prod) + ' <span class="muted tiny">' + esc(r.size) + '</span></td>' +
         d.warehouses.map(function(w){
-          var v = r.wh[w].left;
-          return '<td class="num' + (v < 0 ? ' neg' : '') + '">' + num(v) + '</td>';
-        }).join('') + '<td class="num"><b>' + num(r.total) + '</b></td></tr>';
+          var v = r.wh[w].left, b = Number(r.wh[w].bad) || 0;
+          return '<td class="num' + (v < 0 ? ' neg' : '') + '">' + num(v) +
+            (b ? '<div class="tiny" style="color:var(--c-o)">불량 ' + num(b) + '</div>' : '') + '</td>';
+        }).join('') + '<td class="num"><b>' + num(r.total) + '</b></td>' +
+        (anyBad
+          ? '<td class="num"' + (Number(r.bad) ? ' style="color:var(--c-o)"' : ' ') + '><b>' + num(Number(r.bad) || 0) + '</b></td>'
+          : '') + '</tr>';
     }).join('') : '<tr><td class="muted">자료가 없습니다.</td></tr>') + '</tbody>';
 
   /* 줄을 누르면 그 제품의 입·출고 장부를 연다 */
