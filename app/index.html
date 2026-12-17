@@ -1052,7 +1052,8 @@ else if (/(\?|&)settle\b/.test(location.search)) location.replace('settle.html')
       <label class="f">비고</label>
       <input id="inMemo" type="text" placeholder="예: ○○공장 입고분">
       <div class="tiny muted" style="margin-top:8px">
-        재고 정정은 수량을 <b>음수</b>로 넣으면 됩니다 (예: 파손 2개 → -2).
+        재고 정정은 수량을 <b>음수</b>로 넣으면 됩니다 (예: 파손 2개 → -2).<br>
+        <b>반품</b>은 여기 넣지 마세요 — 「반품입고」에서 확인하면 아래 목록에 저절로 뜹니다.
       </div>
     </div>
 
@@ -1095,6 +1096,26 @@ else if (/(\?|&)settle\b/.test(location.search)) location.replace('settle.html')
       <button class="btn sm ghost" id="btnInReload">새로고침</button>
     </div>
     <div id="inList"></div>
+
+    <!-- 월말 재고 집계표 (2026-12-17) — 창고에 가서 그 창고 것만 볼 수 있게 -->
+    <div class="card" style="margin-top:14px">
+      <div class="row"><b class="grow">월말 재고 집계표</b></div>
+      <label class="f">월</label>
+      <input id="slMonth" type="month">
+      <label class="f" style="margin-top:10px">창고</label>
+      <select id="slWh"></select>
+      <label class="f" style="margin-top:10px">보기</label>
+      <select id="slView">
+        <option value="both">일자별 + 제품별 (전부)</option>
+        <option value="day">일자별만 — 날마다 얼마가 들고 났는지</option>
+        <option value="prod">제품별만 — 무엇이 얼마 남았는지</option>
+      </select>
+      <button class="btn green" id="btnLedger" style="width:100%; margin-top:12px">집계표 보기</button>
+      <div class="tiny muted" style="margin-top:8px">
+        A4 한 장이 새 창으로 열립니다. 거기서 <b>인쇄 · PDF · 그림(PNG)</b>으로 저장하십시오.<br>
+        종이를 줄이려면 「일자별만」이나 「제품별만」을 고르십시오.
+      </div>
+    </div>
   </div>
 
   <!-- ─── 반품 접수 (2026-12-14) — 접수만 한다. 매출·재고·세금계산서는 아직 안 바뀐다 ─── -->
@@ -1520,6 +1541,7 @@ function start(){
     $('#inWh').textContent = S.inWh || '창고 선택';
     $('#inWhBox').classList.toggle('hidden', !!S.inWh);
     if (!S.inWh) renderInWhChips();
+    slFillWh();                    // 집계표 창고 고르개 (2026-12-17)
 
     renderWhChips();
     renderAlerts();
@@ -3473,8 +3495,17 @@ function loadReceipts(){
     $('#inList').innerHTML = '<div class="card"><table class="stock">' +
       '<tr><th>일자</th><th>제품</th><th>수량</th><th>입력</th></tr>' +
       list.map(function(r){
+        /* 반품으로 들어온 줄은 눈에 띄게 — 손으로 넣은 입고와 섞여 보이면 안 된다.
+           「입고」 탭에는 줄이 없고 「반품」 탭에서 가져와 보여 주는 것이다. */
+        var ret = (r.kind === '반품');
         return '<tr><td class="tiny">' + esc(r.date) + '</td>' +
-          '<td>' + esc(r.prod) + (r.size ? ' <span class="muted tiny">' + esc(r.size) + '</span>' : '') + '</td>' +
+          '<td>' +
+            (ret ? '<b style="color:var(--amber)">반품</b> ' : '') +
+            esc(r.prod) + (r.size ? ' <span class="muted tiny">' + esc(r.size) + '</span>' : '') +
+            (ret && r.bad ? ' <b style="color:var(--red)">불량</b>' : '') +
+            (ret && r.sample ? ' <span class="muted tiny">샘플</span>' : '') +
+            (ret && r.cust ? '<br><span class="muted tiny">' + esc(r.cust) + '</span>' : '') +
+          '</td>' +
           '<td' + (r.qty < 0 ? ' class="neg"' : '') + '>' + num(r.qty) + '</td>' +
           '<td class="tiny muted">' + esc(r.by) + '</td></tr>';
       }).join('') + '</table></div>';
@@ -4712,12 +4743,12 @@ $('#stBrief').addEventListener('click', function(){
 });
 /* 정산내역서 내보내기 — 새 탭에 종이만 띄우고 거기서 인쇄 · PDF · 그림(PNG) · 공유를 한다.
    앱 화면은 구글 안쪽 틀에 들어 있어 폰에서 window.print() 가 먹지 않는다 (출하목록과 같은 이유). */
-function stExportHtml(){
+function stExportHtml(papersIn, fnameIn, backLabel){
   var box = $('#stBox');
-  var papers = box ? box.innerHTML : '';
+  var papers = papersIn || (box ? box.innerHTML : '');
   var cust = ST.cur || '거래처';
   var asof = ($('#stAsof').value || '').replace(/-/g, '.');
-  var fname = '정산내역서_' + cust + '_' + asof.replace(/\./g, '');
+  var fname = fnameIn || ('정산내역서_' + cust + '_' + asof.replace(/\./g, ''));
 
   var css =
     // 앱 쪽 전역 초기화가 여기엔 없다 — 빠뜨리면 종이가 794px 이 아니라 878px 이 되어 A4 비율이 깨진다
@@ -4878,7 +4909,7 @@ function stExportHtml(){
     '<meta name="viewport" content="width=820">' +
     '<title>' + esc(fname) + '</title><style>' + css + '</style></head><body>' +
     '<div class="bar">' +
-      '<button id="bBack" class="b">◀ 거래처 목록으로</button>' +
+      '<button id="bBack" class="b">◀ ' + esc(backLabel || '거래처 목록으로') + '</button>' +
       '<button id="bPrint">인쇄 · PDF로 저장</button>' +
       '<button id="bPng" class="g">그림(PNG)으로 저장</button>' +
       '<button id="bCopy" style="display:none">그림 복사하기</button>' +
@@ -4889,18 +4920,132 @@ function stExportHtml(){
     '<script>' + js + '<\/script></body></html>';
 }
 
-$('#stPrint').addEventListener('click', function(){
-  if (!$('#stBox')){ toast('먼저 거래처를 고르세요.', 'err'); return; }
+/** 만들어 둔 A4 를 새 창에 띄운다 — 정산내역서와 집계표가 같은 길을 쓴다 */
+function stOpenExport(html){
   var w;
   try { w = window.open('', '_blank'); } catch (e) { w = null; }
   if (w && w.document){
-    w.document.open(); w.document.write(stExportHtml()); w.document.close();
-    ST.sent = stPhone();        // 폰이면 돌아왔을 때 거래처 목록부터 다시 보여준다
-    return;
+    w.document.open(); w.document.write(html); w.document.close();
+    return true;
   }
   // 새 탭이 막혔으면 이 화면을 그대로 인쇄해 본다 (컴퓨터에서는 이것도 된다)
   try { window.print(); } catch (e2) {}
   toast('새 탭이 막혀 있습니다. 브라우저에서 팝업을 허용해 주세요.', 'err');
+  return false;
+}
+
+$('#stPrint').addEventListener('click', function(){
+  if (!$('#stBox')){ toast('먼저 거래처를 고르세요.', 'err'); return; }
+  if (stOpenExport(stExportHtml())) ST.sent = stPhone();   // 폰이면 돌아왔을 때 거래처 목록부터
+});
+
+/* ═══════════════ 월말 재고 집계표 ═══════════════
+   2026-12-17 사장님 지시 — 창고에 가서 그 창고 것만, 일자별·제품별을 골라서 본다.
+   숫자는 전부 서버(api_stockLedger)가 준 것을 그대로 찍는다. 재고 화면과 같은 계산이다.
+   종이는 정산내역서와 같은 .stPaper 틀을 쓰고, 새 창의 인쇄·PDF·그림 단추도 그대로 쓴다. */
+function slFillWh(){
+  if (!$('#slWh')) return;
+  // 물류는 서버가 제 창고로 묶는다 — 고를 것이 없으니 그렇게 적어 준다
+  $('#slWh').innerHTML = (S.me && S.me.role === '물류')
+    ? '<option value="">내 창고</option>'
+    : '<option value="">전체 창고</option>' +
+      (S.warehouses || []).map(function(w){ return '<option>' + esc(w) + '</option>'; }).join('');
+  if (!$('#slMonth').value){
+    var t = new Date(); t.setDate(1); t.setMonth(t.getMonth() - 1);   // 기본값 = 지난달
+    $('#slMonth').value = t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2);
+  }
+}
+
+function slPaperHtml(d, view){
+  var DOW = ['일','월','화','수','목','금','토'];
+  function q(v){ return v ? num(v) : '<span style="color:#c7ccd4">·</span>'; }
+  var ymTxt = d.ym.slice(0, 4) + '년 ' + Number(d.ym.slice(5, 7)) + '월';
+  var inAll = d.sum['in'] + d.sum.ret + d.sum.mvIn;
+  var outAll = d.sum.out + d.sum.mvOut;
+
+  var h = '<div class="stPaper">';
+  h += '<h3>재고 수불 집계표</h3>';
+  h += '<div class="cap">' + esc(ymTxt) + ' · ' + esc(d.wh) + '</div>';
+  h += '<div class="who2"><b>' + esc(d.wh) + '</b><span class="unit">기간 ' + esc(d.from) +
+       ' ~ ' + esc(d.upto) + ' · 뽑은 날 ' + esc(d.made) + '</span></div>';
+  if (d.partial){
+    h += '<div style="margin:0 0 10px; padding:6px 9px; border:1px solid #d9a441; background:#fdf6e6;' +
+         ' color:#7a5410; font-size:11px"><b>아직 달이 끝나지 않았습니다.</b> ' + esc(d.upto) +
+         ' 까지만 적혀 있습니다 — 월말재고는 그날 기준입니다.</div>';
+  }
+  h += '<div style="display:flex; gap:6px; margin-bottom:12px">' +
+    [['기초재고', d.open], ['입고 계', inAll], ['출고 계', outAll], ['월말재고', d.close]]
+      .map(function(x){
+        return '<div style="flex:1; border:1px solid #9aa3af; padding:7px 8px; text-align:center">' +
+          '<span style="display:block; font-size:10.5px; color:#555; margin-bottom:2px">' + x[0] + '</span>' +
+          '<b style="font-size:16px">' + num(x[1]) + '</b></div>';
+      }).join('') + '</div>';
+
+  if (view !== 'prod'){
+    h += '<div class="cap2">' + (view === 'day' ? '' : '① ') + '일자별 수불 ' +
+         '<span style="font-weight:400; color:#666; font-size:11px">' +
+         '(제품을 가리지 않고 더한 수량입니다)</span></div>';
+    h += '<table><tr><th>일자</th><th>입고</th><th>반품</th><th>이동 입</th>' +
+         '<th>출고</th><th>이동 출</th><th>잔고</th></tr>';
+    h += '<tr class="tot"><td class="c">기초재고</td><td colspan="5"></td>' +
+         '<td class="n">' + num(d.open) + '</td></tr>';
+    d.days.forEach(function(r){
+      var moved = r['in'] || r.ret || r.mvIn || r.out || r.mvOut;
+      h += '<tr' + (moved ? '' : ' class="z"') + '>' +
+        '<td class="c">' + Number(r.d.slice(8, 10)) + '일 (' + DOW[r.dow] + ')</td>' +
+        '<td class="n">' + q(r['in']) + '</td><td class="n">' + q(r.ret) + '</td>' +
+        '<td class="n">' + q(r.mvIn) + '</td><td class="n">' + q(r.out) + '</td>' +
+        '<td class="n">' + q(r.mvOut) + '</td>' +
+        '<td class="n"><b>' + num(r.bal) + '</b></td></tr>';
+    });
+    h += '<tr class="tot"><td class="c">합계</td>' +
+      '<td class="n">' + num(d.sum['in']) + '</td><td class="n">' + num(d.sum.ret) + '</td>' +
+      '<td class="n">' + num(d.sum.mvIn) + '</td><td class="n">' + num(d.sum.out) + '</td>' +
+      '<td class="n">' + num(d.sum.mvOut) + '</td><td class="n">' + num(d.close) + '</td></tr>';
+    h += '</table>';
+  }
+
+  if (view !== 'day'){
+    h += '<div class="cap2">' + (view === 'prod' ? '' : '② ') + '제품별 월말재고</div>';
+    if (!d.prods.length){
+      h += '<div style="padding:14px 0; color:#888; font-size:11.5px">이 달에 움직인 제품이 없습니다.</div>';
+    } else {
+      h += '<table><tr><th>제품</th><th>용량</th><th>기초</th><th>입고</th><th>출고</th><th>월말재고</th></tr>';
+      var t = { o:0, i:0, u:0, c:0 };
+      d.prods.forEach(function(p){
+        t.o += p.open; t.i += p.inQ; t.u += p.outQ; t.c += p.close;
+        h += '<tr><td>' + esc(p.p) + '</td><td class="c">' + esc(p.s) + '</td>' +
+          '<td class="n">' + num(p.open) + '</td><td class="n">' + q(p.inQ) + '</td>' +
+          '<td class="n">' + q(p.outQ) + '</td><td class="n"><b>' + num(p.close) + '</b></td></tr>';
+      });
+      h += '<tr class="tot"><td class="c" colspan="2">합계</td>' +
+        '<td class="n">' + num(t.o) + '</td><td class="n">' + num(t.i) + '</td>' +
+        '<td class="n">' + num(t.u) + '</td><td class="n">' + num(t.c) + '</td></tr></table>';
+    }
+  }
+
+  h += '<div style="margin-top:12px; font-size:10.5px; color:#555; line-height:1.6">' +
+    '· 출고는 <b>주문을 받은 날</b>로 적습니다 — 재고 화면이 주문을 받는 순간 빼기 때문입니다.<br>' +
+    '· 반품은 창고가 <b>입고확인</b>한 날로, <b>양품(재생 포함)</b>만 셉니다. 불량품은 팔 수 있는 재고가 아니라 넣지 않습니다.<br>' +
+    '· 입고 칸의 음수는 파손·분실 등 <b>재고 정정</b>입니다.<br>' +
+    '· (주)에이블팜 — 이 표의 월말재고는 재고 화면의 숫자와 같습니다.</div>';
+  h += '</div>';
+  return h;
+}
+
+$('#btnLedger').addEventListener('click', function(){
+  var b = this; b.disabled = true;
+  var view = $('#slView').value || 'both';
+  toast('집계표를 만드는 중…', 'ok');
+  call('api_stockLedger', S.token, $('#slMonth').value || '', $('#slWh').value || '')
+    .then(function(d){
+      var tail = view === 'day' ? '_일자별' : (view === 'prod' ? '_제품별' : '');
+      stOpenExport(stExportHtml(slPaperHtml(d, view),
+        ('재고집계표_' + d.ym + '_' + d.wh + tail).replace(/[\\/:*?"<>|]/g, ''),
+        '앱으로 돌아가기'));
+    })
+    .catch(function(e){ toast(e.message, 'err'); })
+    .then(function(){ b.disabled = false; });
 });
 
 /* ── 보낸 뒤 거래처 목록으로 되돌리기 ──────────────────────────────
