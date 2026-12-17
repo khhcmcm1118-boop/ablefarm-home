@@ -4786,6 +4786,8 @@ function stExportHtml(papersIn, fnameIn, backLabel){
     // A4 인쇄영역(793.7×1122.5px)보다 커서 장마다 한 장씩 더 나온다(3장이 6장이 된다).
     // 인쇄에서는 크기를 인쇄기에 맡기고, 쪽 넘김만 page-break-after 가 맡는다.
     '@media print{.bar{display:none} body{background:#fff} .stage{padding:0}' +
+    ' .stPaper thead{display:table-header-group}' +
+    ' .stPaper tr{break-inside:avoid; page-break-inside:avoid}' +
     ' .stPaper{box-shadow:none; margin:0; width:auto; height:auto; min-height:0;' +
     '  page-break-after:always}' +
     ' .stPaper:last-child{page-break-after:auto}}';
@@ -4985,8 +4987,8 @@ function slPaperHtml(d, view){
     h += '<div class="cap2">' + (view === 'day' ? '' : '① ') + '일자별 수불 ' +
          '<span style="font-weight:400; color:#666; font-size:11px">' +
          '(제품을 가리지 않고 더한 수량입니다)</span></div>';
-    h += '<table><tr><th>일자</th><th>입고</th><th>반품</th><th>이동 입</th>' +
-         '<th>출고</th><th>이동 출</th><th>잔고</th></tr>';
+    h += '<table><thead><tr><th>일자</th><th>입고</th><th>반품</th><th>이동 입</th>' +
+         '<th>출고</th><th>이동 출</th><th>잔고</th></tr></thead><tbody>';
     h += '<tr class="tot"><td class="c">기초재고</td><td colspan="5"></td>' +
          '<td class="n">' + num(d.open) + '</td></tr>';
     d.days.forEach(function(r){
@@ -5002,7 +5004,7 @@ function slPaperHtml(d, view){
       '<td class="n">' + num(d.sum['in']) + '</td><td class="n">' + num(d.sum.ret) + '</td>' +
       '<td class="n">' + num(d.sum.mvIn) + '</td><td class="n">' + num(d.sum.out) + '</td>' +
       '<td class="n">' + num(d.sum.mvOut) + '</td><td class="n">' + num(d.close) + '</td></tr>';
-    h += '</table>';
+    h += '</tbody></table>';
   }
 
   if (view !== 'day'){
@@ -5010,7 +5012,8 @@ function slPaperHtml(d, view){
     if (!d.prods.length){
       h += '<div style="padding:14px 0; color:#888; font-size:11.5px">이 달에 움직인 제품이 없습니다.</div>';
     } else {
-      h += '<table><tr><th>제품</th><th>용량</th><th>기초</th><th>입고</th><th>출고</th><th>월말재고</th></tr>';
+      h += '<table><thead><tr><th>제품</th><th>용량</th><th>기초</th><th>입고</th><th>출고</th>' +
+           '<th>월말재고</th></tr></thead><tbody>';
       var t = { o:0, i:0, u:0, c:0 };
       d.prods.forEach(function(p){
         t.o += p.open; t.i += p.inQ; t.u += p.outQ; t.c += p.close;
@@ -5020,7 +5023,7 @@ function slPaperHtml(d, view){
       });
       h += '<tr class="tot"><td class="c" colspan="2">합계</td>' +
         '<td class="n">' + num(t.o) + '</td><td class="n">' + num(t.i) + '</td>' +
-        '<td class="n">' + num(t.u) + '</td><td class="n">' + num(t.c) + '</td></tr></table>';
+        '<td class="n">' + num(t.u) + '</td><td class="n">' + num(t.c) + '</td></tr></tbody></table>';
     }
   }
 

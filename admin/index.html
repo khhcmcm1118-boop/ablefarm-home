@@ -585,11 +585,12 @@
     display:flex; align-items:center; gap:8px; flex-wrap:wrap;
     padding:10px 24px; background:#fff; border-bottom:1px solid var(--line); flex:0 0 auto;
   }
-  #slModal .slscroll{ flex:1; min-height:0; overflow:auto; padding:18px; display:flex; justify-content:center }
+  #slModal .slscroll{ flex:1; min-height:0; overflow:auto; padding:18px; display:flex; justify-content:center;
+                       align-items:flex-start }   /* ← 세로로 늘리지 않는다. 늘리면 흰 종이가 내용을 못 따라간다 */
 
   /* ── 종이 한 장 ── */
   #slModal .slPaper{
-    background:#fff; color:#111; width:188mm; padding:0 0 10mm;
+    background:#fff; color:#111; width:188mm; padding:0 0 10mm; flex:none; align-self:flex-start;
     box-shadow:0 8px 28px rgba(0,0,0,.16);
     font-family:'Malgun Gothic','맑은 고딕',sans-serif;
   }
