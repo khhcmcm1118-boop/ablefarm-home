@@ -721,8 +721,23 @@
   html,body{max-width:100%; overflow-x:hidden; -webkit-text-size-adjust:100%; text-size-adjust:100%;}
   .widget{max-width:100% !important; overflow-x:hidden;}
   .topbar,.herorow,.chips,.inputbar,.thread{min-width:0}
+  /* ── 휴대폰에서 대화창을 더 넓게 (2026-12-18 사장님: 「밑에 여백을 좀 더 내리고 대화창을 넓혀」) ──
+     입력줄 아래 안내 줄이 두 줄로 늘어져 51px 을 먹고 있었다. 짧은 문장 한 줄로 바꾸고,
+     단추줄·입력줄·캐릭터 줄의 위아래 여백도 조금씩 줄여 그만큼 대화 칸에 돌려준다. */
+  .privacyline .pl-short{display:none}
+  @media (max-width:760px){
+    .privacyline{padding:3px 12px 5px !important; font-size:10.5px !important; line-height:1.35 !important}
+    .privacyline .pl-long{display:none}
+    .privacyline .pl-short{display:inline}
+    .chips{padding:8px 12px !important}
+    .inputbar{padding:9px 12px !important}
+    .can{padding:9px 12px !important}
+    .herorow{padding:10px 14px !important; gap:12px !important}
+    .hero-char{width:86px !important; height:86px !important}
+    .widget.compact.panel-open .hero-char{height:86px !important}
+  }
   @media (max-width:380px){
-    .inputbar{padding:10px 10px !important; gap:6px !important}
+    .inputbar{padding:9px 10px !important; gap:6px !important}
     .inputbar #sendBtn{padding:11px 14px !important; font-size:14px !important}
     .inputbar input{padding:10px 12px !important; font-size:15px}
   }
@@ -833,8 +848,8 @@ if (window.top === window.self) {
     <button id="sendBtn">보내기</button>
   </div>
   <!-- 사진·질문이 AI로 전달되는 화면이라, 처리방침을 늘 보이는 곳에 둔다 -->
-  <div style="padding:6px 14px 10px;text-align:center;font-size:11px;line-height:1.6;color:var(--ink-soft);opacity:.85">
-    사진은 답변을 만드는 데만 쓰고 저장하지 않아요 ·
+  <div class="privacyline" style="padding:6px 14px 10px;text-align:center;font-size:11px;line-height:1.6;color:var(--ink-soft);opacity:.85">
+    <span class="pl-long">사진은 답변을 만드는 데만 쓰고 저장하지 않아요</span><span class="pl-short">사진은 저장하지 않아요</span> ·
     <a href="/privacy.html" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">개인정보 처리방침</a>
   </div>
 </div>
