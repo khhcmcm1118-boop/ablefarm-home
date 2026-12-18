@@ -708,6 +708,24 @@
     border-radius:999px !important; padding:11px 20px !important; font-weight:700;
   }
   .inputbar #sendBtn:hover{background:var(--mid-green) !important}
+
+  /* ── 휴대폰에서 「보내기」가 화면 밖으로 잘리던 것 (2026-12-18) ──
+     입력칸(input)은 브라우저 기본값으로 「20글자쯤」보다 좁아지지 않으려 한다
+     (flex 항목의 min-width:auto). 글자가 넓게 그려지는 휴대폰에서는 그 최소폭이
+     화면보다 커져서 옆에 있는 「보내기」를 밖으로 밀어낸다. 0 으로 풀어 준다. */
+  .inputbar{min-width:0; flex-wrap:nowrap;}
+  .inputbar input{min-width:0 !important; width:0 !important; flex:1 1 0 !important;}
+  .inputbar #sendBtn{flex:0 0 auto !important; white-space:nowrap;}
+  .inputbar .photo-btn{flex:0 0 auto !important;}
+  /* 어떤 경우에도 봇이 가로로 넘치지 않게 */
+  html,body{max-width:100%; overflow-x:hidden; -webkit-text-size-adjust:100%; text-size-adjust:100%;}
+  .widget{max-width:100% !important; overflow-x:hidden;}
+  .topbar,.herorow,.chips,.inputbar,.thread{min-width:0}
+  @media (max-width:380px){
+    .inputbar{padding:10px 10px !important; gap:6px !important}
+    .inputbar #sendBtn{padding:11px 14px !important; font-size:14px !important}
+    .inputbar input{padding:10px 12px !important; font-size:15px}
+  }
   .inputbar .photo-btn{
     background:#F3F8EF !important; color:var(--dark-green) !important;
     border:1px solid var(--line) !important; border-radius:12px !important;
