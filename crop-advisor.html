@@ -119,6 +119,21 @@
     font-weight:700;
   }
 
+  /* 과수화상병 신고 안내 — 휴대폰에서 눌러 바로 전화가 걸리게 한다 */
+  .fb-box{ border-left:4px solid #C62828; padding-left:10px; }
+  .fb-tel{
+    display:inline-block;
+    margin-top:7px;
+    padding:10px 15px;
+    background:#C62828;
+    color:#fff;
+    border-radius:9px;
+    font-weight:800;
+    font-size:1.05em;
+    text-decoration:none;
+  }
+  .fb-sub{ display:block; margin-top:6px; color:#6b6b6b; font-size:.9em; }
+
   .card{
     max-width:88%;
     background:var(--card);
@@ -549,6 +564,45 @@
   .widget.compact .hero-char{height:0 !important;opacity:0;border-width:0 !important;margin:0 !important}
   .widget.compact .band{display:none !important}
   .widget .thread{overflow-x:hidden !important}
+
+  /* ===== 2026-12-18 사장님 확정 「시안 A — 전광판 띠」 =====
+     ① 머리글 아래에 할 수 있는 일이 흐르는 전광판 띠
+     ② 대화가 시작되면 전광판이 접히고(캐릭터는 이미 접힘) 대화창이 최대로
+     ③ 캐릭터는 사라지지 않고 머리글의 작은 얼굴로 옮겨 간다
+     ④ 접힌 것은 「할 수 있는 일 ▾」로 언제든 다시 펼친다
+     ⑤ 아래 단추줄은 한 줄로만 — 세 줄씩 차지하지 않게                      */
+  .led{background:#123512;overflow:hidden;flex-shrink:0;position:relative;border-bottom:1px solid #0b240b}
+  .led::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:repeating-linear-gradient(180deg,rgba(255,255,255,.05) 0 1px,transparent 1px 3px)}
+  .led-track{display:flex;gap:32px;white-space:nowrap;padding:8px 0;
+    animation:af-led 26s linear infinite;font-size:13.5px;font-weight:800;letter-spacing:.2px;color:#A8E05F}
+  .led-track span{display:inline-flex;align-items:center;gap:7px}
+  .led-track .hot{color:#FFD166}
+  @keyframes af-led{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  @media (prefers-reduced-motion:reduce){.led-track{animation:none}}
+  .widget.compact .led{display:none}
+
+  /* 머리글의 작은 얼굴 + 「할 수 있는 일 ▾」 — 대화가 시작된 뒤에만 보인다 */
+  .topbar .headface{width:34px;height:34px;border-radius:50%;flex-shrink:0;display:none;
+    overflow:hidden;border:2px solid rgba(255,255,255,.85);background:#DCE6CC}
+  .topbar .headface img{width:100%;height:100%;object-fit:cover;object-position:50% 16%;display:block}
+  .topbar .morebtn{display:none;flex-shrink:0;cursor:pointer;font-family:inherit;white-space:nowrap;
+    background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.4);
+    border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:700}
+  .widget.compact .topbar{display:flex;align-items:center;gap:10px}
+  .widget.compact .topbar .headface{display:block}
+  .widget.compact .topbar .morebtn{display:block}
+  .widget.compact .topbar .name{flex:1;min-width:0;text-align:left;font-size:15px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .widget.compact .topbar .name small{display:none}   /* 한 줄로 유지 */
+  /* 다시 펼쳤을 때 — 전광판과 캐릭터가 돌아온다 */
+  .widget.compact.panel-open .led{display:block}
+  .widget.compact.panel-open .hero-char{height:158px !important;opacity:1;border-width:0 !important}
+
+  /* 단추줄은 한 줄로만, 넘치면 옆으로 민다 */
+  .chips{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+  .chips::-webkit-scrollbar{height:0}
+  .chip{flex:0 0 auto}
 </style>
 <!-- 방문 통계(GA4) — 처리방침: /privacy.html
      ⚠ 홈페이지(index.html)가 이미 /ga.js 를 읽고, 그 안에 이 봇이 iframe 으로 들어 있다.
@@ -588,7 +642,9 @@ if (window.top === window.self) {
   <button class="signout" id="signoutBtn" type="button">로그아웃</button>
   <div class="notch"></div>
   <div class="topbar">
+    <div class="headface"><img id="headFaceImg" alt="에이블 농박사"></div>
     <div class="name">에이블 농박사<small>작물 상담</small></div>
+    <button class="morebtn" id="moreBtn" type="button">할 수 있는 일 ▾</button>
   </div>
   <div class="testband" id="testBand">테스트 버전 · 사진 상담 하루 10장</div>
   <div class="hero-char" id="heroChar"><span class="online"><i></i>상담 중</span></div>
@@ -596,6 +652,24 @@ if (window.top === window.self) {
     <div class="band-t">작물 상태를 말씀해주시면 원인부터, 제품 사용법까지 알려드려요.</div>
     <div class="band-s">무엇이든 편하게 물어보세요! 🌾</div>
   </div>
+
+  <!-- 전광판 띠 — 할 수 있는 일이 옆으로 흐른다 (같은 내용을 두 번 적어야 끊김 없이 돈다) -->
+  <div class="led"><div class="led-track">
+    <span class="hot">🚨 과수화상병 사진 확인</span>
+    <span>📷 사진으로 병·벌레 보기</span>
+    <span>🌿 작물 98가지 · 증상 1,063가지</span>
+    <span>📅 작물별 재배력</span>
+    <span>🌾 에이블팜 제품 사용법</span>
+    <span>🗓 심는 시기 · 수확 시기</span>
+    <span>🙋 담당자 바로 연결</span>
+    <span class="hot">🚨 과수화상병 사진 확인</span>
+    <span>📷 사진으로 병·벌레 보기</span>
+    <span>🌿 작물 98가지 · 증상 1,063가지</span>
+    <span>📅 작물별 재배력</span>
+    <span>🌾 에이블팜 제품 사용법</span>
+    <span>🗓 심는 시기 · 수확 시기</span>
+    <span>🙋 담당자 바로 연결</span>
+  </div></div>
 
   <div class="thread" id="thread"></div>
   <div class="chips" id="chips"></div>
@@ -1248,7 +1322,7 @@ const CROP_ISSUE_DB = {
     {keywords:["둥근 반점이 붉게","겹무늬썩음","윤문병","과실 껍질에 둥근 띠 모양으로 썩는 반점이 생겨요"], part:"열매", symptom:"과실 껍질에 둥근 띠 모양으로 썩는 반점이 생겨요", label:"겹무늬썩음병", cause:"겹무늬썩음병(윤문병)일 수 있어요. 고온다습·수세 약화 시 과실 껍질에 둥근 띠 모양으로 썩는 병반이 생겨요."},
     {keywords:["알코올 냄새","부란병","껍질이 갈색으로 물러"], part:"줄기", symptom:"가지·줄기 껍질에서 알코올 냄새가 나며 물러져요", label:"부란병", cause:"부란병일 수 있어요. 상처나 수세 약화로 가지·줄기 껍질이 물러져요."},
     {keywords:["등황색 별","붉은별","껍질에 별모양","별모양 무늬"], part:"잎", symptom:"잎에 등황색 별 모양 반점이 생겨요", label:"붉은별무늬병", cause:"붉은별무늬병(적성병)일 수 있어요. 향나무류가 중간기주가 되고, 봄철 잦은 비에 발생해요."},
-    {keywords:["불에 탄 듯","과수화상병","잎이 불에 탄 것처럼 갈색으로 말라요"], part:"잎", symptom:"잎이 불에 탄 것처럼 갈색으로 말라요", label:"과수화상병", cause:"과수화상병일 수 있어요. 세균성 병으로 생육적온 25~29℃에서 발생하며, 법정 방제 대상이라 관할 농업기술센터 신고가 필요해요."},
+    {keywords:["불에 탄 듯","과수화상병","화상병","잎이 불에 탄 것처럼 갈색으로 말라요"], part:"잎", symptom:"잎이 불에 탄 것처럼 갈색으로 말라요", label:"과수화상병", cause:"과수화상병일 수 있어요. 세균성 병으로 생육적온 25~29℃에서 발생하며, 법정 방제 대상이라 관할 농업기술센터 신고가 필요해요."},
     {keywords:["표면이 그을음","과실 그을음","그을음병"], part:"열매", symptom:"과실 표면이 그을음처럼 검게 얼룩져요", label:"그을음병", cause:"그을음병(그을음점무늬병)일 수 있어요. 다습·통풍불량한 조건에서 과실 표면이 검게 얼룩져요."},
     {keywords:["과심에 곰팡이","과심곰팡이병","과실 속(과심)에 곰팡이가 생겨요"], part:"열매", symptom:"과실 속(과심)에 곰팡이가 생겨요", label:"과심곰팡이병", cause:"과심곰팡이병일 수 있어요. 다습한 조건에서 과실 과심부에 곰팡이가 생겨요."},
     {keywords:["흰 반점","응애"], part:"잎", symptom:"잎에 흰 반점이 많이 생겨요", label:"사과응애·점박이응애", cause:"사과응애·점박이응애 피해일 수 있어요. 4월 하순~가을, 고온건조할 때 잎을 흡즙해서 흰 반점이 생겨요."},
@@ -1279,7 +1353,7 @@ const CROP_ISSUE_DB = {
     {keywords:["등황색 별","붉은별","껍질에 별모양","별모양 무늬"], part:"잎", symptom:"잎에 등황색 별 모양 반점이 생겨요", label:"붉은별무늬병", cause:"붉은별무늬병(적성병)일 수 있어요. 향나무류가 중간기주가 되고, 봄철 잦은 비에 발생해요."},
     {keywords:["겹무늬"], part:"열매", symptom:"과실·잎에 겹무늬 병반이 생겨요", label:"겹무늬병", cause:"겹무늬병일 수 있어요. 고온다습한 조건에서 과실·잎에 겹무늬 병반이 생겨요."},
     {keywords:["과피에 얼룩","과피얼룩반점병"], part:"열매", symptom:"과피에 얼룩 반점이 생겨요", label:"과피얼룩반점병", cause:"과피얼룩반점병일 수 있어요. 다습하거나 봉지재배 관리가 부실할 때 생겨요."},
-    {keywords:["불에 탄 듯","과수화상병","잎이 불에 탄 것처럼 갈색으로 말라요"], part:"잎", symptom:"잎이 불에 탄 것처럼 갈색으로 말라요", label:"과수화상병", cause:"과수화상병일 수 있어요. 개화기 고온·곤충 전파로 발생하는 세균병으로, 법정 방제 대상이라 관할 농업기술센터 신고가 필요해요."},
+    {keywords:["불에 탄 듯","과수화상병","화상병","잎이 불에 탄 것처럼 갈색으로 말라요"], part:"잎", symptom:"잎이 불에 탄 것처럼 갈색으로 말라요", label:"과수화상병", cause:"과수화상병일 수 있어요. 개화기 고온·곤충 전파로 발생하는 세균병으로, 법정 방제 대상이라 관할 농업기술센터 신고가 필요해요."},
     {keywords:["가지가 마름","줄기마름","동고병","가지·줄기가 말라요"], part:"줄기", symptom:"가지·줄기가 말라요", label:"줄기마름병", cause:"줄기마름병(동고병)일 수 있어요. 상처나 수세 약화로 가지·줄기가 말라요."},
     {keywords:["갈색 썩음","쓴썩음"], part:"열매", symptom:"과실에 갈색 썩음이 생겨요", label:"과실 갈색 썩음", cause:"과실이 썩는 병일 수 있어요. 고온다습한 조건에서 열매에 갈색 썩음이 번져요. 정확한 병명은 농업기술센터에서 확인하시고, 그 작물에 등록된 약제로 방제해 주세요."},
     {keywords:["흡즙","꼬마배나무이","감로"], part:"잎", symptom:"잎에 흡즙 흔적과 끈적한 감로가 생겨요", label:"꼬마배나무이", cause:"꼬마배나무이 피해일 수 있어요. 이른 봄 월동성충부터 생육기까지 흡즙하고 감로로 그을음 증상이 생겨요."},
@@ -3146,7 +3220,7 @@ function answerHarvestFert(crop){
   setChips([
     { label: "한 번에 다 거둬요", value: "__harvestfert__once", primary: true },
     { label: "여러 번 나눠 따요", value: "__harvestfert__repeat", primary: true },
-    { label: "직접 상담받고 싶어요" }
+    { label: "상담 연결", value: "__contact__" }
   ]);
 }
 
@@ -3411,6 +3485,99 @@ function compactHero(){
   if(w && w.classList) w.classList.add('compact');
 }
 
+/* 머리글의 작은 얼굴 + 「할 수 있는 일 ▾」 (2026-12-18 시안 A)
+   대화가 시작되면 캐릭터·전광판이 접히는데, 얼굴은 머리글로 옮겨 남고
+   이 단추로 접힌 것을 언제든 다시 펼친다. */
+(function setupHeadBar(){
+  const face = document.getElementById('headFaceImg');
+  if(face) face.src = FACE_SRC;
+  const btn = document.getElementById('moreBtn');
+  const w   = document.getElementById('widget');
+  if(btn && w){
+    btn.onclick = function(){
+      w.classList.toggle('panel-open');
+      btn.textContent = w.classList.contains('panel-open') ? '접기 ▴' : '할 수 있는 일 ▾';
+    };
+  }
+})();
+
+/* ==================================================================
+   과수화상병 — 봇이 이 병을 말하면 신고 창구를 꼭 같이 보여준다
+   ------------------------------------------------------------------
+   2026-12-18 사장님 지시: 「화상병 관련해서는 그다음부터 저 안내 전화번호까지
+   같이 나오게 해줘」.
+   ⚠ 과수화상병은 식물방역법상 신고 대상(국가 검역 병해)이다.
+     봇이 「화상병입니다」라고 단정하면 안 된다. 의심되는지까지만 보고
+     신고로 잇는 것이 봇이 할 수 있는 전부다.
+   ⚠ 제품을 붙이지 않는다. 치료하는 약이 없고 나무를 캐내는 병이라,
+     비료 이야기를 꺼내면 농민이 신고를 늦추게 된다.
+   근거: 농촌진흥청·농림축산검역본부 — 의심 나무가 한 주만 보여도
+     시군농업기술센터·도농업기술원·농촌진흥청·농림축산검역본부 또는
+     병해충 신고 대표전화 1833-8572 로 즉시 신고.
+================================================================== */
+const FIREBLIGHT_TEL = "1833-8572";
+/* 사진을 중계(AI)로 보낼 때 같이 붙이는 부탁말.
+   ⚠ 「확진」을 시키지 않는다 — 의심 여부와 다음에 할 일까지만 받는다. */
+const FIREBLIGHT_AI_HINT = "[과수화상병 의심 확인 요청] 가지·줄기의 궤양, 궤양에서 나온 뿌연 진물, 잎·꽃이 검게 말라 떨어지지 않고 매달린 모습, 어린 가지 끝이 갈고리처럼 휜 모양이 보이는지 봐 주세요. 확진이라고 단정하지 말고, 의심되는지와 농가가 다음에 할 일만 알려 주세요. 화상병과 비슷해 보일 수 있는 다른 원인(부란병·동해·가뭄 피해 등)도 함께 짚어 주세요. 제품은 말하지 마세요.";
+/* 어떻게 찍어야 보이는지 — 농민이 바로 따라 할 수 있게 적는다 */
+const FIREBLIGHT_SHOT_GUIDE =
+  '<b>이렇게 찍어 주시면 가장 잘 보여요</b><br>'
+  + '① 가지·줄기에 <b>움푹 들어가고 색이 짙어진 자리(궤양)</b> — 성한 부분과의 경계가 보이게<br>'
+  + '② 궤양에서 <b>뿌연 진물</b>이 배어 나오면 가까이 한 장<br>'
+  + '③ <b>잎·꽃이 까맣게 말랐는데 떨어지지 않고 매달린 가지</b><br>'
+  + '④ <b>끝이 갈고리처럼 휜 어린 가지</b><br>'
+  + '가지 하나를 가까이 한 장, 나무 전체를 멀리서 한 장 — 두 장이면 더 좋아요.';
+/* 사진 없이 증상만 듣고 싶을 때.
+   근거: 농촌진흥청 농작물 병해충 정보(사과·배 과수화상병) — 원문을 옮기지 않고
+   농민이 알아들을 말로 다시 썼다. */
+const FIREBLIGHT_SYMPTOM_TEXT =
+  "사과·배에 생기는 과수화상병은 이렇게 보입니다.\n\n"
+  + "① 꽃 — 꽃 필 때 꽃이 물에 데친 듯 축 늘어지다가 거무스름해지면서 죽어요.\n"
+  + "② 잎 — 잎맥을 따라 검은 갈색 자국이 번지고, 잎이 오그라들어 말라도 떨어지지 않고 가지에 그대로 붙어 있어요. 이게 제일 알아보기 쉬운 신호예요.\n"
+  + "③ 가지 끝 — 어린 가지 끝이 아래로 휘어 갈고리처럼 구부러져요.\n"
+  + "④ 가지·줄기 — 껍질이 검게 변해 물렁해졌다가 마르면서 움푹 들어간 자리(궤양)가 남아요. 궤양이 가지를 한 바퀴 두르면 그 위쪽은 말라 죽습니다.\n"
+  + "⑤ 궤양에서 뿌연 진물이 배어 나오기도 해요. 그 진물 속 세균이 비와 벌레를 타고 옮겨 갑니다.\n\n"
+  + "옮는 길은 꽃 필 때의 벌, 그리고 비바람과 전정가위예요. 세균은 묵은 궤양 둘레에서 겨울을 납니다.\n"
+  + "(출처: 농촌진흥청 농작물 병해충 정보)";
+
+/* 화상병 사진 상담에서 보여줄 버튼 */
+function fireblightChips(){
+  const list = isTouchDevice
+    ? [{label:"📷 사진 찍기", value:"__takephoto__", primary:true},
+       {label:"🖼 앨범에서 고르기", value:"__pickphoto__"}]
+    : [{label:"🖼 사진 고르기", value:"__pickphoto__", primary:true}];
+  list.push({label:"사진 없이 증상만 들을래요", value:"__fbsym__"});
+  return list;
+}
+/* 화상병이 걸리는 작물. 사과·배가 대부분이고 모과도 기주다. */
+const FIREBLIGHT_CROPS = ["사과","배","모과"];
+/* 사진을 「화상병인지 봐 달라」며 올린 흐름인가 */
+let fireblightMode = false;
+/* 한 번 답할 때 안내는 한 번만. 농민이 다시 말을 걸면 또 보여준다. */
+let fireblightNoticeShown = false;
+
+function addFireblightNotice(){
+  if(fireblightNoticeShown) return;
+  /* ⚠ 먼저 세운다 — 아래 안내문에도 「화상병」이 들어 있어서,
+       나중에 세우면 addBubbleHTML → 훅 → 또 안내로 끝없이 돈다. */
+  fireblightNoticeShown = true;
+  addBubbleHTML(
+    '<div class="fb-box"><b>🚨 과수화상병은 신고해야 하는 병이에요</b><br>'
+    + '의심만 되어도 바로 알려주세요. 의심 증상을 보고도 늦게 알리면 손실보상금이 줄어드는 등 불이익이 있을 수 있어요(농촌진흥청 안내).'
+    + '<br><a class="fb-tel" href="tel:' + FIREBLIGHT_TEL + '">📞 과수화상병 신고 ' + FIREBLIGHT_TEL + '</a>'
+    + '<span class="fb-sub">또는 시군 농업기술센터·도농업기술원에 알려주시면 됩니다.<br>'
+    + '사진이나 증상만으로는 확정할 수 없어요 — 확진은 기관 검사로만 합니다.<br>'
+    + '의심되는 나무는 함부로 자르거나 옮기지 마시고, 만진 가위·장갑·옷은 소독해 주세요.<br>'
+    + '농촌진흥청 「과수화상병 전문가 상담」 앱으로도 사진을 찍어 보실 수 있어요.<br>'
+    + '(출처: 농촌진흥청·농림축산검역본부)</span></div>',
+    'bot');
+}
+/* 봇이 한 말에 「화상병」이 들어 있으면 어느 길로 나온 답이든 안내를 붙인다.
+   사전 답·병해충 목록·사진 AI 소견·신고 절차 안내가 모두 여기로 모인다. */
+function noteFireblight(text){
+  if(typeof text === 'string' && text.indexOf('화상병') >= 0) addFireblightNotice();
+}
+
 function addBubble(text, who){
   if(who === 'user') compactHero();
   const row = (who === 'bot') ? newBotRow() : document.createElement('div');
@@ -3421,6 +3588,7 @@ function addBubble(text, who){
   row.appendChild(b);
   thread.appendChild(row);
   scrollBottom();
+  if(who === 'bot') noteFireblight(text);
 }
 
 // addBubble과 동일하지만 innerHTML로 렌더링한다 — 영양분 이름을 색/밑줄로 강조할 때 사용.
@@ -3435,6 +3603,7 @@ function addBubbleHTML(html, who){
   row.appendChild(b);
   thread.appendChild(row);
   scrollBottom();
+  if(who === 'bot') noteFireblight(html);
 }
 
 function escapeHtml(str){
@@ -3576,7 +3745,7 @@ async function askPhotoAI(shot){
   return await callRelay({
     image: shot.dataUrl.split(',')[1],
     crop: currentCrop || '',
-    note: lastPhotoNote || '',
+    note: (fireblightMode ? FIREBLIGHT_AI_HINT + ' ' : '') + (lastPhotoNote || ''),
     device: deviceTag(),
     token: authToken || ''
   });
@@ -3604,6 +3773,10 @@ let photoAwaitingCrop = false;
    ⚠ 여기 없는 작물은 그냥 쳐서 넣으면 된다 (입력창은 열려 있다). */
 const PHOTO_CROP_CHIPS = ["고추","벼","사과","배추","토마토","양파","마늘","포도","배","감귤"];
 function photoCropChips(){
+  /* 화상병을 보려고 올린 사진이면 사과·배부터 묻는다 (다른 작물에는 안 생긴다) */
+  if(fireblightMode){
+    return FIREBLIGHT_CROPS.filter(c => CROP_ISSUE_DB[c]).map(c => ({label:c, value:c}));
+  }
   const list = PHOTO_CROP_CHIPS.filter(c => CROP_ISSUE_DB[c]).slice(0, 8)
     .map(c => ({label:c, value:c}));
   list.push({label:"작물은 사진 보고 판단해주세요", value:"__photoskip__"});
@@ -3637,6 +3810,9 @@ function runPhotoAI(){
       if(r && r.ok && r.text){
         lastAiAnswer = r.text;               // 농민이 이 답에 대답하면 이어받기 위해 기억한다
         addBubble(r.text, 'bot');
+        /* 화상병을 보려고 올린 사진이면, AI 소견에 「화상병」이라는 말이
+           없더라도 신고 창구는 반드시 보여준다 (늦으면 손해가 커지는 병이다) */
+        if(fireblightMode) addFireblightNotice();
         addBubble("사진만으로는 확실하지 않을 수 있어요. 아래에서 증상을 같이 좁혀보면 더 정확해요.", 'bot');
         narrowAfterPhoto();
         return;
@@ -3670,7 +3846,7 @@ function narrowAfterPhoto(greet){
   } else {
     setChips([
       ...STARTER_CHIPS.filter(c => !String(c.value).startsWith("__")),
-      {label:"직접 상담받고 싶어요", value:"__contact__"}
+      {label:"상담 연결", value:"__contact__"}
     ]);
   }
 }
@@ -3712,6 +3888,9 @@ async function handlePhotoPick(file){
          적이 있으면) 작물 기억을 비우고 다시 물어본다. */
     if(diseaseStage === 1 || (lastPhoto !== null && !cropNamedAfterPhoto)) resetCropContext();
     cropNamedAfterPhoto = false;
+    /* 새 사진은 새 답이다 — 화상병 신고 안내를 다시 보여줄 수 있게 푼다.
+       사진은 handleUserMessage 를 안 거쳐서 여기서 풀어줘야 한다. */
+    fireblightNoticeShown = false;
     const firstShot = (lastPhoto === null);
     lastPhoto = shot;
     countPhotoUse();              // 사진을 실제로 받아낸 뒤에만 센다
@@ -3996,15 +4175,27 @@ function isPestCause(t){
   return PEST_CAUSE_RE.test(t);
 }
 let lastCauseWasPest = false;
+/* 직전 답이 과수화상병이었는가 — 그러면 답 끝에 제품 버튼을 붙이지 않는다 */
+let lastCauseWasFireblight = false;
 
 /* 제품은 농민이 스스로 누를 때만 보여준다.
    봇의 본래 일은 작물 이야기를 전하는 것이고, 제품은 그 끝에 놓인 선택지다. */
 function causeChips(){
+  /* 과수화상병 답 끝에는 제품 버튼을 붙이지 않는다.
+     대신 사진으로 한 번 더 확인하는 길과 사람에게 잇는 길을 준다. */
+  if(lastCauseWasFireblight){
+    return [
+      {label:"📷 사진 다시", value:"__fireblight__", primary:true},
+      {label:"증상 더 보기", value:"__fbsym__"},
+      {label:"다른 고민", value:"__reset__"},
+      {label:"상담 연결", value:"__contact__"}
+    ];
+  }
   const list = [Object.assign(productChip(), {primary:true})];
   const cal = calendarChip();
   if(cal) list.push(cal);
-  list.push({label:"다른 고민이 있어요", value:"__reset__"});
-  list.push({label:"직접 상담받고 싶어요", value:"__contact__"});
+  list.push({label:"다른 고민", value:"__reset__"});
+  list.push({label:"상담 연결", value:"__contact__"});
   return list;
 }
 
@@ -4012,9 +4203,9 @@ function followUpChips(){
   const list = [productChip()];
   const cal = calendarChip();
   if(cal) list.push(cal);
-  list.push({label:"다른 고민이 있어요", value:"__reset__"});
+  list.push({label:"다른 고민", value:"__reset__"});
   list.push({label:"사용법 다시 볼래요", value:"__usage__"});
-  list.push({label:"직접 상담받고 싶어요", value:"__contact__", primary:true});
+  list.push({label:"상담 연결", value:"__contact__", primary:true});
   return list;
 }
 
@@ -4427,8 +4618,8 @@ function answerCalendar(cropShown, calKey, month){
   // 재배력을 이미 보여준 자리라 「이번 달 할 일」 버튼은 다시 붙이지 않는다
   setChips(calMonthChips(month).concat([
     productChip(),
-    {label:"다른 고민이 있어요", value:"__reset__"},
-    {label:"직접 상담받고 싶어요", value:"__contact__", primary:true}
+    {label:"다른 고민", value:"__reset__"},
+    {label:"상담 연결", value:"__contact__", primary:true}
   ]));
 }
 
@@ -4443,6 +4634,10 @@ function calendarChip(){
 function handleUserMessage(raw){
   let msg = raw.trim();
   if(!msg) return;
+
+  /* 새로 말을 걸었으니 화상병 신고 안내를 다시 보여줄 수 있게 푼다
+     (한 번 답하는 동안에는 한 번만 붙는다) */
+  fireblightNoticeShown = false;
 
   // 버튼이 아닌 직접 입력에서 작물 이름이 나오면 기억해둔다 (추천 재사용 차단용)
   if(!msg.startsWith("__")){
@@ -4575,6 +4770,38 @@ function handleUserMessage(raw){
     });
     return;
   }
+  /* 과수화상병 사진 상담 — 2026-12-18 사장님 지시로 넣었다.
+     농촌진흥청 「과수화상병 전문가 상담」 앱처럼 가지 사진으로 의심 여부를 본다.
+     ⚠ 확진은 하지 않는다. 의심되면 신고로 잇는 것까지가 봇의 일이다.
+     ⚠ 제품을 붙이지 않는다 (치료약이 없는 병이다). */
+  if(msg === "__fireblight__"){
+    addBubble("과수화상병인지 사진으로 봐주세요", 'user');
+    chipsBox.innerHTML = '';
+    textInput.value = '';
+    fireblightMode = true;
+    showTyping(()=>{
+      addBubble("네, 사과·배의 과수화상병은 사진으로 의심되는지까지 같이 봐드릴 수 있어요.", 'bot');
+      addBubbleHTML(FIREBLIGHT_SHOT_GUIDE, 'bot');
+      addBubble("사진으로 확진까지는 못 해요. 의심되는지만 보고, 그렇다면 바로 신고로 이어드릴게요.", 'bot');
+      setChips(fireblightChips());
+    });
+    return;
+  }
+  if(msg === "__fbsym__"){
+    addBubble("사진 없이 증상만 들을래요", 'user');
+    chipsBox.innerHTML = '';
+    textInput.value = '';
+    showTyping(()=>{
+      addBubble(FIREBLIGHT_SYMPTOM_TEXT, 'bot');
+      addBubble("나라에서 관리하는 병이라 식물방역법에 따라 신고하게 되어 있어요. 의심되면 농가가 직접 약을 치거나 가지를 자르지 마시고 먼저 신고부터 해주세요 — 전정가위로도 옮습니다.", 'bot');
+      setChips([
+        {label:"📷 사진으로 봐주세요", value:"__fireblight__", primary:true},
+        {label:"다른 고민", value:"__reset__"},
+        {label:"상담 연결", value:"__contact__"}
+      ]);
+    });
+    return;
+  }
   if(msg === "__takephoto__" || msg === "__pickphoto__"){
     chipsBox.innerHTML = '';
     (msg === "__takephoto__" ? cameraInput : photoInput).click();
@@ -4620,6 +4847,23 @@ function handleUserMessage(raw){
 
   addBubble(msg, 'user');
   textInput.value = '';
+
+  /* 작물을 말하지 않고 「화상병이 뭐예요」처럼 물으면 사전에 걸리지 않는다
+     (사전 항목은 사과·배 안에만 있다). 그럴 때도 설명과 신고 안내가 나가게 한다.
+     사과·배·모과 이야기 중이면 건드리지 않고 사전 답으로 내려보낸다. */
+  if(/화상병|화상 병/.test(msg)
+     && FIREBLIGHT_CROPS.indexOf(detectAnyCrop(msg) || currentCrop) < 0){
+    showTyping(()=>{
+      addBubble("과수화상병은 사과·배에 생기는 세균병이에요. 다른 작물에는 이 이름을 쓰지 않습니다.", 'bot');
+      addBubble(FIREBLIGHT_SYMPTOM_TEXT, 'bot');
+      setChips([
+        {label:"📷 사과·배 사진으로 봐주세요", value:"__fireblight__", primary:true},
+        {label:"다른 고민", value:"__reset__"},
+        {label:"상담 연결", value:"__contact__"}
+      ]);
+    });
+    return;
+  }
 
   // 감사 인사 등 마무리 멘트 → 한 번 더 궁금한 점을 확인
   if(isClosingMessage(msg)){
@@ -4795,8 +5039,8 @@ function handleUserMessage(raw){
       const links = (qaHit.links || []).map(l => `<a href="${escapeHtml(l.u)}" target="_blank" rel="noopener">📄 ${escapeHtml(l.t)}</a>`);
       if(links.length) addBubbleHTML(links.join('<br>'), 'bot');
       setChips([
-        {label:"다른 고민이 있어요", value:"__reset__"},
-        {label:"직접 상담받고 싶어요", value:"__contact__", primary:true},
+        {label:"다른 고민", value:"__reset__"},
+        {label:"상담 연결", value:"__contact__", primary:true},
       ]);
     });
     return;
@@ -5144,6 +5388,14 @@ function handleUserMessage(raw){
     currentPart = null;
     exampleOffset = 0;
     exampleRound = 0;
+    /* ⚠ 작물만 바꾸고 끝내면, 이 메시지에 같이 적혀 있던 증상이 사라진다.
+       「사과 화상병」 뒤에 「배 화상병」이라고 적으면 작물만 배로 바뀌고
+       화상병 답도 신고 안내도 안 나왔다 (2026-12-18 bot-tester 가 찾아냄).
+       화상병은 하루가 급한 병이라 여기서 바로 답하게 한다. */
+    if(/화상병|화상 병/.test(msg)){
+      processSymptom(msg, true);
+      return;
+    }
     showTyping(()=>{
       addBubble(`${currentCrop} 말씀이시군요. 이어서 도와드릴게요. 자주 발생하는 증상 중에 골라주시면 바로 알려드릴게요.`, 'bot');
       if(TOP_ISSUES[currentCrop]){
@@ -5276,6 +5528,17 @@ function guideLinkHTML(g){
 }
 
 function answerDiseaseWithCause(causeText, textForProductMatch, seasonMismatch, part, productOverride, companionKey, noProduct){
+  /* 과수화상병은 비료가 할 일이 없는 병이다.
+     치료하는 약이 없고, 확진되면 나무를 캐내 묻는다(식물방역법).
+     그런데 아래 공통 흐름은 병·해충이면 「약제로 방제 → 수세 회복 생육 관리」
+     까지 자동으로 붙인다. 화상병에 그 말이 나가면 농민이 「약 치면 낫는 병」
+     으로 읽고 신고를 늦춘다 — 늦을수록 보상도 불리해진다.
+     그래서 제품을 떼고 신고로만 잇는다.
+     (2026-12-18 사장님 지시 「화상병은 우리 제품과 연결하지 않기」) */
+  lastCauseWasFireblight = (typeof causeText === 'string' && causeText.indexOf('화상병') >= 0);
+  if(lastCauseWasFireblight && !noProduct){
+    noProduct = "이 병은 비료나 영양제로 되돌릴 수 있는 것이 아니에요. 먼저 신고하시고, 그 뒤에 할 일은 담당 기관 안내를 따라 주세요.";
+  }
   /* noProduct: 비료가 도울 일이 아닌 증상(저장 중 곰팡이 무름 등)에는 제품을 권하지 않는다.
      예전에는 아무 제품이나 기본값으로 붙어, 상관없는 미량요소를 권했다 (2026-12-03 점검에서 발견). */
   const ranked = productOverride ? [] : matchProducts(textForProductMatch);
@@ -5389,6 +5652,11 @@ function showTopIssueBatch(){
         : "다른 증상도 보여드릴게요. 비슷한 게 있으면 골라주세요."
     , 'bot');
     const chips = batch.map((issue,i) => ({label: issue.symptom, value: "__topissue__"+i}));
+    /* 사과·배 농가에는 화상병 사진 확인을 첫 화면에서 바로 보이게 한다
+       (2026-12-18 사장님 지시 — 하루라도 늦으면 손해가 커지는 병이다) */
+    if(topIssueOffset === 0 && FIREBLIGHT_CROPS.indexOf(currentCrop) >= 0){
+      chips.push({label:"🚨 과수화상병인지 봐주세요", value:"__fireblight__"});
+    }
     chips.push({label:"해당 없음", value:"__topissue__none"});
     setChips(chips);
   });
@@ -5433,7 +5701,7 @@ function noIssueFallbackChips(){
   if(calKeyFor(currentCrop)) list.push({label:"📅 이번 달 할 일", value:"__calmonth__" + CURRENT_MONTH});
   list.push({label:"🌾 제품 보기", value:"__recommend__"});
   list.push({label:"다른 작물로 볼래요", value:"__reset__"});
-  list.push({label:"직접 상담받고 싶어요", value:"__contact__", primary:true});
+  list.push({label:"상담 연결", value:"__contact__", primary:true});
   return list;
 }
 function sayNoIssueYet(){
@@ -5999,7 +6267,8 @@ photoBtn.onclick = () => {
       + (left <= 3 ? ` (오늘 ${left}장 남았어요)` : ""), 'bot');
     setChips([
       {label:"📷 사진 찍기", value:"__takephoto__", primary:true},
-      {label:"🖼 앨범에서 고르기", value:"__pickphoto__"}
+      {label:"🖼 앨범에서 고르기", value:"__pickphoto__"},
+      {label:"🚨 사과·배 화상병 의심 사진", value:"__fireblight__"}
     ]);
   }, 250);
 };
