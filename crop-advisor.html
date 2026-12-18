@@ -608,6 +608,110 @@
   .chips{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
   .chips::-webkit-scrollbar{height:0}
   .chip{flex:0 0 auto}
+
+  /* ===================================================================
+     시안 A 생김새 그대로 (2026-12-18 사장님 「시안 A 그대로 전부」)
+     — 짙은 초록·크림 색, 왼쪽 정렬 머리글, 작은 네모 캐릭터,
+       바로 쓰기 단추줄, 흰 입력칸. 폰 테두리·노치는 시안에 없어 뺀다.
+     =================================================================== */
+  :root{
+    --dark-green:#1E5C1E; --mid-green:#2E7D32; --lime:#7DB82A;
+    --sage:#1E5C1E; --sage-d:#2E7D32; --sage-l:#E6EEDF;
+    --cream:#FAF7F0; --paper:#FFFFFF; --line:#E4E0D2;
+  }
+  body{background:#F1EFE6;}
+  .notch{display:none}
+  .widget{
+    max-width:900px !important; border:1px solid var(--line) !important;
+    border-radius:20px !important; background:#fff;
+    box-shadow:0 18px 40px -20px rgba(30,92,30,.35) !important;
+  }
+  html.embed .widget{max-width:none !important;border:0 !important;border-radius:0 !important;box-shadow:none !important}
+  @media (max-width:480px){ .widget{border:none !important;border-radius:0 !important;max-width:100% !important} }
+
+  /* 머리글 */
+  .topbar{
+    background:var(--dark-green); color:#fff; text-align:left;
+    padding:16px 18px; display:flex; align-items:center; gap:12px;
+  }
+  .topbar .leaf{
+    width:38px;height:38px;border-radius:11px;background:var(--lime);
+    display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;
+  }
+  .topbar .titles2{flex:1;min-width:0;}
+  .topbar .name{font-size:15.5px;font-weight:800;text-align:left;}
+  .topbar .sub2{font-size:12px;color:#CFE6CF;margin-top:3px;}
+  .widget.compact .topbar{padding:11px 14px 11px 16px}
+  .widget.compact .topbar .leaf{display:none}
+  .widget.compact .topbar .sub2{display:none}
+  .widget.compact .topbar .titles2{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* 캐릭터 — 작은 네모 사진 옆에 이름·설명 */
+  .herorow{
+    display:flex; align-items:center; gap:14px; flex-shrink:0;
+    padding:13px 16px; background:#F3F8EF; border-bottom:1px solid #E1EDD8;
+  }
+  .hero-char{
+    width:106px !important; height:106px !important; flex-shrink:0; position:relative;
+    border-radius:15px !important; overflow:hidden; opacity:1 !important; margin:0 !important;
+    border:2px solid #fff !important; box-shadow:0 2px 9px rgba(30,92,30,.18) !important;
+    background:#DCE6CC;
+  }
+  .hero-char video,.hero-char img{width:100%;height:100%;object-fit:cover;object-position:50% 16%;}
+  .hero-char .online{left:6px !important;bottom:6px !important;font-size:10.5px !important;background:rgba(30,92,30,.92) !important;}
+  .hero-name{font-size:15px;font-weight:800;color:var(--dark-green);}
+  .hero-sub{font-size:12.5px;color:#5B5A4F;margin-top:4px;line-height:1.55;word-break:keep-all;}
+  .widget.compact .herorow{display:none}
+  .widget.compact.panel-open .herorow{display:flex}
+  .widget.compact.panel-open .hero-char{height:106px !important}
+
+  /* 바로 쓰기 단추줄 */
+  .can{
+    display:flex; gap:8px; padding:11px 14px; flex-shrink:0;
+    background:#F3F8EF; border-bottom:1px solid #E1EDD8;
+    overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch;
+  }
+  .can::-webkit-scrollbar{height:0}
+  .can b{flex-shrink:0;font-size:12.5px;color:#5B5A4F;align-self:center;}
+  .can a{
+    flex:0 0 auto; text-decoration:none; cursor:pointer; white-space:nowrap;
+    background:#fff; border:1px solid #CFE2C2; color:var(--dark-green);
+    border-radius:999px; padding:8px 13px; font-size:13.5px; font-weight:700;
+  }
+  .can a.hot{background:#FFF4E0;border-color:#F0C476;color:#8A5A00;}
+  /* 넓은 화면에서는 6개가 한눈에 보이게 줄바꿈 (휴대폰은 옆으로 밀기) */
+  @media (min-width:600px){ .can{flex-wrap:wrap; overflow:visible} }
+  .widget.compact .can{display:none}
+  .widget.compact.panel-open .can{display:flex}
+
+  /* 대화·단추·입력칸 */
+  .thread{background:var(--cream)}
+  .bubble.bot{background:#EEF6EA;border:1px solid #DCEBD3;color:#2B2B24}
+  .bubble.user{background:var(--mid-green);color:#fff}
+  .chips{background:#fff;border-top:1px solid var(--line);padding:12px 14px}
+  .chip{background:#fff;border:1px solid var(--line);color:#2B2B24}
+  .chip:hover{background:var(--mid-green);color:#fff;border-color:var(--mid-green)}
+  .chip.primary{background:var(--dark-green);color:#fff;border-color:var(--dark-green)}
+  .inputbar{
+    margin:0 !important; padding:12px 14px !important; border-radius:0 !important;
+    background:#fff !important; border-top:1px solid var(--line) !important;
+    align-items:center; gap:8px;
+  }
+  .inputbar input{
+    background:#fff !important; color:#2B2B24 !important; font-size:15.5px;
+    border:1px solid var(--line) !important; border-radius:999px !important;
+    padding:11px 15px !important;
+  }
+  .inputbar input::placeholder{color:#9b9a8f !important}
+  .inputbar #sendBtn{
+    background:var(--dark-green) !important; color:#fff !important;
+    border-radius:999px !important; padding:11px 20px !important; font-weight:700;
+  }
+  .inputbar #sendBtn:hover{background:var(--mid-green) !important}
+  .inputbar .photo-btn{
+    background:#F3F8EF !important; color:var(--dark-green) !important;
+    border:1px solid var(--line) !important; border-radius:12px !important;
+  }
 </style>
 <!-- 방문 통계(GA4) — 처리방침: /privacy.html
      ⚠ 홈페이지(index.html)가 이미 /ga.js 를 읽고, 그 안에 이 봇이 iframe 으로 들어 있다.
@@ -647,15 +751,21 @@ if (window.top === window.self) {
   <button class="signout" id="signoutBtn" type="button">로그아웃</button>
   <div class="notch"></div>
   <div class="topbar">
+    <div class="leaf">🌿</div>
     <div class="headface"><img id="headFaceImg" alt="에이블 농박사"></div>
-    <div class="name">에이블 농박사<small>작물 상담</small></div>
+    <div class="titles2">
+      <div class="name">에이블 농박사<small>작물 상담</small></div>
+      <div class="sub2">(주)에이블팜 · 작물 고민 상담</div>
+    </div>
     <button class="morebtn" id="moreBtn" type="button">할 수 있는 일 ▾</button>
   </div>
   <div class="testband" id="testBand">테스트 버전 · 사진 상담 하루 10장</div>
-  <div class="hero-char" id="heroChar"><span class="online"><i></i>상담 중</span></div>
-  <div class="band">
-    <div class="band-t">작물 상태를 말씀해주시면 원인부터, 제품 사용법까지 알려드려요.</div>
-    <div class="band-s">무엇이든 편하게 물어보세요! 🌾</div>
+  <div class="herorow" id="heroRow">
+    <div class="hero-char" id="heroChar"><span class="online"><i></i>상담 중</span></div>
+    <div class="hero-txt">
+      <div class="hero-name">에이블 농박사 · 현장 상담원</div>
+      <div class="hero-sub">작물 상태를 말씀해주시면 원인부터, 제품 사용법까지 알려드려요.<br><b>무엇이든 편하게 물어보세요! 🌾</b></div>
+    </div>
   </div>
 
   <!-- 전광판 띠 — 할 수 있는 일이 옆으로 흐른다 (같은 내용을 두 번 적어야 끊김 없이 돈다) -->
@@ -675,6 +785,17 @@ if (window.top === window.self) {
     <span>🗓 심는 시기 · 수확 시기</span>
     <span>🙋 담당자 바로 연결</span>
   </div></div>
+
+  <!-- 바로 쓰기 — 전광판에서 본 것을 눌러서 바로 쓴다 -->
+  <div class="can" id="canRow">
+    <b>바로 쓰기</b>
+    <a class="hot" data-go="__fireblight__">🚨 화상병인지 봐주세요</a>
+    <a data-go="__pickphoto__">📷 사진으로 물어보기</a>
+    <a data-go="__findsym__">🌿 작물 증상 찾기</a>
+    <a href="/calendar/" target="_blank" rel="noopener">📅 재배력 보기</a>
+    <a data-go="에이블팜 제품 알려줘">🌾 제품 사용법</a>
+    <a data-go="__contact__">🙋 담당자 연결</a>
+  </div>
 
   <div class="thread" id="thread"></div>
   <div class="chips" id="chips"></div>
@@ -3496,6 +3617,13 @@ function compactHero(){
 (function setupHeadBar(){
   const face = document.getElementById('headFaceImg');
   if(face) face.src = FACE_SRC;
+  /* 「바로 쓰기」 단추 — 눌리면 그 말을 보낸 것과 같다 */
+  [].forEach.call(document.querySelectorAll('#canRow a[data-go]'), function(a){
+    a.addEventListener('click', function(e){
+      e.preventDefault();
+      handleUserMessage(a.getAttribute('data-go'));
+    });
+  });
   const btn = document.getElementById('moreBtn');
   const w   = document.getElementById('widget');
   if(btn && w){
@@ -4650,9 +4778,9 @@ function handleUserMessage(raw){
     if(named){ lastNamedCrop = named; cropNamedAfterPhoto = true; }
   }
 
-  if(msg === "__reset__"){
+  if(msg === "__reset__" || msg === "__findsym__"){
     contactRegionWait = 0;
-    addBubble("다른 고민이 있어요", 'user');
+    addBubble(msg === "__findsym__" ? "작물 증상을 찾고 싶어요" : "다른 고민이 있어요", 'user');
     previousCrop = currentCrop;
     currentCrop = null;
     pendingQuestion = null;
