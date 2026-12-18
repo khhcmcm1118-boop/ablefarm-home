@@ -131,6 +131,11 @@
     font-weight:800;
     font-size:1.05em;
     text-decoration:none;
+    /* 휴대폰에서 전화번호가 「1833-」 / 「8572」로 갈라지지 않게 한 줄로 */
+    white-space:nowrap;
+  }
+  @media (max-width:430px){
+    .fb-tel{ font-size:.98em; padding:10px 12px; }
   }
   .fb-sub{ display:block; margin-top:6px; color:#6b6b6b; font-size:.9em; }
 
