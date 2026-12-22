@@ -290,7 +290,7 @@ foreach ($p in $all) {
     $first = $true
     foreach ($q in $p.자주묻는질문) { $o = if ($first) { ' open' } else { '' }; $first = $false; [void]$sb.Append("<details$o><summary>$(E $q.질문)</summary><p>$(E $q.답변)</p></details>`n") }
   }
-  [void]$sb.Append("<div class=""cta""><a href=""../crop-advisor.html?from=product-$slug"">우리 작물 증상 상담봇에 물어보기</a><a class=""ghost"" href=""tel:0228586229"">구매·사용 문의 02-858-6229</a></div>`n")
+  [void]$sb.Append("<div class=""cta""><a href=""../crop-advisor.html?from=product-$slug"">우리 작물 증상 상담봇에 물어보기</a><a class=""ghost"" href=""tel:028586229"">구매·사용 문의 02-858-6229</a></div>`n")
   [void]$sb.Append("<h2>다른 제품</h2>`n<div class=""others"">")
   foreach ($o in $all) { if ($o.제품명 -ne $name -and $SlugMap[$o.제품명]) { [void]$sb.Append("<a href=""$($SlugMap[$o.제품명]).html"">$(E $o.제품명)</a>") } }
   [void]$sb.Append("</div>`n</main>`n")
