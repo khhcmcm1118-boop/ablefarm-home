@@ -3237,7 +3237,7 @@ const HIDE_NUTRIENT_KEYS = ["hygrowergold"];
 
 const SPECIAL_PRODUCT_INFO = {
   uninkcal: "유니NK칼은 100% 수용성이라 잔여물 없이 관주 처리도, 입제로 토양 처리도 가능한 다용도 제품이에요. 인산 없이 질소·칼륨·칼슘 위주라 비절 현상 없이 흡수가 빠르고, 칼슘 결핍이나 배꼽썩음 같은 증상에 즉효가 있고 세포막이 튼튼해져 조직이 단단해져요.",
-  hygrowergold: "하이그로퍼골드는 농촌진흥청에 유기농업자재로 공시된 제품이에요. 토양 지력을 개선하고 작물 생육에 도움이 되는 미생물 활성을 촉진해줘요. 지효성이 좋아서 벼(수도작) 밑거름으로 주로 사용하고, 10a(300평)당 80~100kg 정도가 기준이에요.",
+  hygrowergold: "하이그로퍼골드는 유기농업자재로 공시된 제품(공시-2-3-900)이에요. 토양 지력을 개선하고 작물 생육에 도움이 되는 미생물 활성을 촉진해줘요. 지효성이 좋아서 벼(수도작) 밑거름으로 주로 사용하고, 10a(300평)당 80~100kg 정도가 기준이에요.",
   impactgold5L: "임팩트골드 5리터(관주용)는 관주로 사용하는 제품이에요. 수세 회복이 빠르고 세력 유지, 토양개량·염류 해소, 뿌리발달 촉진에 도움이 되고 이상기후 피해 회복에도 좋아요. 7~10일 간격으로 1,000평당 5리터씩 관주 처리하시고, 피해 회복이 급할 땐 3~5일 간격으로 2~3회 처리하시면 돼요."
 };
 
@@ -3264,6 +3264,376 @@ function answerProductInfo(key){
   addProductMiniCard(key);
 }
 
+/* ==================================================================
+   유기농업자재 공시 정보 — 누구나(공개용) 물으면 답한다
+   ------------------------------------------------------------------
+   2026-12-23 사장님 지시: 「공시번호를 물어도 답하게. 번호만이 아니라
+   공시 구분·유효기간·성분·원료까지 답하게」 → 같은 날 「공개용으로 해줘」로 확정
+   ⚠ 값은 유기농업자재 공시서와 제품 포장 보증표에서만 옮겼다. 짐작해서 쓰지 않는다.
+   ⚠ 「병해관리용」은 공시서에 적힌 자재 구분이다. 비료의 병 예방·치료 효능 표시가
+      아니므로, 답에는 공시서의 미표시 문구를 늘 함께 붙인다.
+   ⚠ 공시 사용량은 공시서에 적힌 기준이라 농가 안내 기준량과 다를 수 있다.
+================================================================== */
+const GONGSI_DB = {
+  impactgold: {
+    name: "임팩트골드",
+    no: "공시-2-3-802",
+    type: "토양개량 및 작물생육용",
+    material: "동물부산물+목초액+해조류추출물",
+    main: "질소전량 1.4%",
+    raw: "혈액발효액 70%, 목초액 7%, 해조류추출물 10%, 물 13%",
+    valid: "2026.03.23 ~ 2029.03.22 (최초 공시 2023.03.23)",
+    use: "벼·배추·상추·오이는 생육기 1,000배 희석 경엽처리, 고추·토마토는 생육기 1,000배 희석 토양관주처리",
+    mark: "미표시제품",
+    src: "유기농업자재 공시서(2024.08.22판) · 유효기간은 2026년 10월 공시 조회분"
+  },
+  impactgranule: {
+    name: "임팩트과립",
+    no: "공시-2-3-792",
+    type: "토양개량 및 작물생육용",
+    material: "동물부산물+베이직슬래그+제당부산물+토탄",
+    main: "질소전량, 가용성규산, 구용성고토",
+    raw: "혈분 10%, 베이직슬래그 45%, 당밀 5%, 토탄 40%",
+    valid: "2026.01.19 ~ 2029.01.18 (최초 공시 2023.01.19)",
+    use: "들깨·상추·시금치·오이·토마토, 정식 전 10a당 10kg 토양혼화처리",
+    mark: "미표시제품",
+    src: "유기농업자재 공시서 · 갱신분은 사내 공시 조회 기록"
+  },
+  impactsilicagold: {
+    name: "임팩트규산 골드",
+    no: "공시-2-4-241",
+    type: "병해관리용",
+    material: "규산나트륨",
+    main: "수용성규산 5.16%",
+    raw: "규산나트륨 20%, 보조제(증량제·물) 80%",
+    valid: "2025.01.23 ~ 2028.01.22 (최초 공시 2025.01.23)",
+    use: "벼·고추·배추·오이·콩, 생육기 1,000배 희석 경엽처리",
+    mark: "미표시제품",
+    src: "유기농업자재 공시서(2025.01.23)"
+  },
+  hygrowergold: {
+    name: "하이그로퍼 골드",
+    no: "공시-2-3-900",
+    type: "토양개량 및 작물생육용",
+    material: "구아노+동물부산물+랑베나이트+이탄+제당부산물+해조류추출물",
+    main: "질소전량, 인산전량, 칼리전량 (함량 수치는 보증표에 없음)",
+    raw: "구아노 28%, 혈분 55%, 랑베나이트 7.5%, 이탄 0.5%, 당밀 4.5%, 해조류추출물 4.5%",
+    valid: "확인 필요 — 포장 보증표에 적혀 있지 않아요. 사무실에 물어봐 주세요",
+    use: "공시 보증표 기준 10a당 120kg, 정식 14일 전 토양혼화처리 (시험작물 고추·들깨·배추·상추·토마토). 제품 안내표의 작물별 시비량은 300평 기준 벼 80~100kg, 과수·과채류 120~150kg, 마늘·양파 120~140kg",
+    mark: "미표시제품",
+    src: "제품 포장 유기농업자재 보증표(20kg)"
+  }
+};
+
+/* 공시 자료를 찾을 때 쓰는 이름들 — 긴 이름을 먼저 본다 */
+const GONGSI_ALIASES = [
+  ["임팩트규산골드","impactsilicagold"], ["임팩트규산 골드","impactsilicagold"],
+  ["임팩트 규산 골드","impactsilicagold"], ["규산골드","impactsilicagold"], ["규산 골드","impactsilicagold"],
+  ["하이그로퍼골드","hygrowergold"], ["하이그로퍼 골드","hygrowergold"], ["하이그로퍼","hygrowergold"],
+  ["임팩트골드","impactgold"], ["임팩트 골드","impactgold"],
+  ["임팩트과립","impactgranule"], ["임팩트 과립","impactgranule"]
+];
+
+/* 공시 자료가 없는 제품인지 알아보려고 쓰는 이름들 */
+const GONGSI_OTHER_NAMES = ["임팩트원","히미업","일소가드","벼밀콩애","엔피칼마","엔피씰","속딴딴",
+  "유니NK칼","유니nk칼","유니엔케이","하이슈거","파이널솔루션","파이널 솔루션","토탈그로",
+  "구근짱","칼슘탄","아미루트","아미닥터","황실","산소탱크","원팩트","칼마","임팩트규산"];
+
+/* 공시 자료는 없지만 직원에게 꼭 알려야 하는 제품 */
+const GONGSI_NOTE = {
+  "임팩트규산": "임팩트규산은 공시를 받은 자재가 아니에요. 유기농 재배에 쓰실 거면 사용법이 같은 임팩트규산 골드를 보세요(공시-2-4-241). 공시서에 적힌 자재 구분이 「병해관리용」일 뿐, 공시서에는 「이 자재는 효과와 성분함량 등을 보증하지 아니하고 유기농산물 생산을 위해 사용가능 여부만 검토한 자재입니다」라고 적혀 있어요."
+};
+
+/* 공시 자료가 아니라 「이 제품 더 써도 되나」를 묻는 말과 섞이지 않게,
+   「공시」라는 말이 있을 때만 이 분기를 탄다.
+   (2026-12-23 봇 시험: 「임팩트골드 유효기간 지났는데 써도 돼요」가 공시 카드로 새던 것) */
+function isGongsiQuestion(msg){
+  if(!msg.includes("공시")) return false;
+  const asksPrice = ["가격","시세","얼마","값이"].some(w => msg.includes(w));
+  const namedProduct = GONGSI_ALIASES.some(a => msg.includes(a[0]));
+  if(asksPrice && !namedProduct) return false;   // 「공시 가격」은 시세 안내가 먼저
+  return true;
+}
+
+function findGongsiKey(msg){
+  for(const [alias, key] of GONGSI_ALIASES){ if(msg.includes(alias)) return key; }
+  return null;
+}
+
+function gongsiCardText(g){
+  const lines = [];
+  lines.push(g.name + " — 유기농업자재 공시 정보");
+  lines.push("");
+  lines.push("· 공시번호: " + g.no);
+  lines.push("· 자재 구분: " + g.type);
+  lines.push("· 자재 명칭: " + g.material);
+  lines.push("· 주성분: " + g.main);
+  lines.push("· 원료: " + g.raw);
+  lines.push("· 유효기간: " + g.valid);
+  lines.push("· 공시 사용방법: " + g.use);
+  lines.push("· 효능·효과 표시: " + g.mark);
+  lines.push("");
+  lines.push("※ 공시서에는 「이 자재는 효과와 성분함량 등을 보증하지 아니하고 유기농산물 생산을 위해 사용가능 여부만 검토한 자재입니다」라고 적혀 있어요. 농가에 병을 막아준다는 식으로 말씀하시면 안 됩니다.");
+  lines.push("※ 위 사용량은 공시서에 적힌 기준이에요. 농가 안내는 제품 안내표의 기준량을 쓰고, 애매하면 사무실에 확인해 주세요.");
+  lines.push("(자료: " + g.src + ")");
+  return lines.join("\n");
+}
+
+function gongsiListText(){
+  const lines = ["지금 공시 자료를 가지고 있는 제품은 네 가지예요.", ""];
+  for(const k of Object.keys(GONGSI_DB)){
+    const g = GONGSI_DB[k];
+    lines.push("· " + g.name + " — " + g.no + " (" + g.type + ")");
+  }
+  lines.push("");
+  lines.push("제품 이름을 말씀하시면 구분·유효기간·성분·원료까지 알려드릴게요.");
+  return lines.join("\n");
+}
+
+/* 공시 질문에 답한다. 답했으면 true */
+function tryAnswerGongsi(msg){
+  if(!isGongsiQuestion(msg)) return false;
+
+  const key = findGongsiKey(msg);
+  if(key){
+    showTyping(()=>{
+      addBubble(gongsiCardText(GONGSI_DB[key]), 'bot');
+      setChips(followUpChips());
+    });
+    return true;
+  }
+
+  const other = GONGSI_OTHER_NAMES.find(n => msg.includes(n));
+  if(other){
+    showTyping(()=>{
+      const note = GONGSI_NOTE[other]
+        || (other + josa(other, ["은","는"]) + " 제가 가진 공시 자료에 없는 제품이에요. 공시를 받은 제품인지, 번호가 몇 번인지는 포장 뒷면 보증표나 사무실 공시 서류에서 확인해 주세요. 제가 임의로 번호를 말씀드리면 안 되는 내용이라 여기까지만 알려드려요.");
+      addBubble(note + "\n\n" + gongsiListText(), 'bot');
+      setChips(followUpChips());
+    });
+    return true;
+  }
+
+  showTyping(()=>{
+    addBubble(gongsiListText(), 'bot');
+    setChips(followUpChips());
+  });
+  return true;
+}
+/* ==================================================================
+   지원사업·행사 — 홈페이지 게시판 자료를 그때그때 읽어 답한다
+   ------------------------------------------------------------------
+   2026-12-23 사장님 지시: 「우리 지원 사업 같은 거 농박사에다 물으면
+   다 알려줄 수 있도록 해줘」 「묻는 사람의 위치에 맞춰 그 지역 정보로」
+   ⚠ 자료는 /data/jiwon.json 하나만 본다. 봇 안에 베껴 두면 매주 월요일
+      게시판 갱신(jiwon-board-weekly)이 봇에 안 따라온다.
+   ⚠ 게시판에 없는 사업은 지어내지 않는다. 시·군청·농업기술센터로 보낸다.
+   ⚠ 마감이 지난 것은 빼고 보여 준다.
+   ⚠ 위치(GPS)는 쓰지 않는다. 질문에 적힌 지역이나 되물어 받은 지역만 쓴다.
+      (GPS 를 쓰려면 개인정보 처리방침에 위치 이용을 적어야 한다 — 사장님 확인 필요)
+================================================================== */
+const JIWON_URL = "/data/jiwon.json";
+const JIWON_BOARD = "/jiwon/";
+let jiwonData = null;
+let jiwonAwaitingRegion = false;
+let jiwonLastQuery = "";
+
+async function loadJiwon(){
+  if(jiwonData) return jiwonData;
+  try {
+    const res = await fetch(JIWON_URL + "?v=" + Date.now());
+    const d = await res.json();
+    if(d && Array.isArray(d.items)) jiwonData = d;
+  } catch(e){ jiwonData = null; }
+  return jiwonData;
+}
+
+function jiwonToday(){
+  const n = new Date(Date.now() + 9*3600e3);
+  return new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate()));
+}
+function jiwonDay(s){ const q = String(s||"").split("-"); return new Date(Date.UTC(+q[0], +q[1]-1, +q[2])); }
+function jiwonLeft(it){ return Math.round((jiwonDay(it.end) - jiwonToday())/864e5); }
+function jiwonMd(s){ const q = String(s||"").split("-"); return (+q[1]) + "월 " + (+q[2]) + "일"; }
+
+/* 자료 안의 area 에서 시·군 이름을 뽑아 시도를 배운다 (손으로 적은 표를 두지 않는다) */
+function jiwonCitySido(d){
+  const map = {};
+  d.items.forEach(it => {
+    const sido = String(it.sido || "");
+    if(!sido || sido === "전국") return;
+    String(it.area || "").replace(/[()]/g, " ").split(/[\s·,]+/).forEach(w => {
+      if(!/(시|군|구)$/.test(w)) return;
+      const nm = w.replace(/(특별자치도|광역시|특별시|시|군|구)$/, "");
+      if(nm.length >= 2 && nm.length <= 5 && !map[nm]) map[nm] = sido;
+    });
+  });
+  return map;
+}
+
+const JIWON_SIDO_ALIAS = {
+  "강원특별자치도":"강원","전북특별자치도":"전북","제주특별자치도":"제주",
+  "충청북도":"충북","충청남도":"충남","전라북도":"전북","전라남도":"전남",
+  "경상북도":"경북","경상남도":"경남","경기도":"경기","강원도":"강원","제주도":"제주",
+  "서울":"서울","부산":"부산","대구":"대구","인천":"인천","광주":"광주","대전":"대전",
+  "울산":"울산","세종":"세종","경기":"경기","강원":"강원","충북":"충북","충남":"충남",
+  "전북":"전북","전남":"전남","경북":"경북","경남":"경남","제주":"제주"
+};
+
+function jiwonSidoInText(msg){
+  for(const k in JIWON_SIDO_ALIAS){ if(msg.includes(k)) return JIWON_SIDO_ALIAS[k]; }
+  return null;
+}
+function jiwonCityInText(msg, citySido){
+  let best = "";
+  for(const nm in citySido){ if(msg.includes(nm) && nm.length > best.length) best = nm; }
+  if(best) return best;
+  for(const nm in CITY_TO_REGION){ if(msg.includes(nm) && nm.length > best.length) best = nm; }
+  return best || null;
+}
+/* 되물은 다음 차례에 「전남 나주요」처럼 지역만 말했는지 (자료 없이 판단) */
+function jiwonRegionInText(msg){
+  if(jiwonSidoInText(msg)) return true;
+  return !!detectRegionFromText(msg);
+}
+
+const JIWON_PATTERNS = ["지원사업","지원 사업","보조사업","보조금","지원금","반값 농자재",
+  "농자재 지원","농기계 지원","지원받을","지원 받을","지원 공고","신청 기간","농업 행사",
+  "행사","축제","박람회","전시회","지원해 주는","지원해주는"];
+function isJiwonQuestion(msg){ return JIWON_PATTERNS.some(w => msg.includes(w)); }
+
+function jiwonBadge(it){
+  const left = jiwonLeft(it);
+  if(it.kind === "행사"){
+    const toStart = Math.round((jiwonDay(it.start) - jiwonToday())/864e5);
+    if(toStart > 0) return jiwonMd(it.start) + " 시작";
+    return "진행 중 ~" + jiwonMd(it.end);
+  }
+  if(left <= 7) return "마감 임박 D-" + left;
+  return jiwonMd(it.end) + "까지";
+}
+
+function jiwonItemHTML(it){
+  const e = escapeHtml;
+  let h = "<div style='margin:12px 0 0'>";
+  h += "<b>" + e(it.title) + "</b><br>";
+  h += "<span style='font-size:12.5px;opacity:.8'>" + e(it.kind) + " · " + e(it.area) + " · " + e(jiwonBadge(it)) + "</span><br>";
+  h += "<span style='font-size:13.5px'>" + e(it.what) + "</span><br>";
+  if(it.who) h += "<span style='font-size:13.5px'>대상: " + e(it.who) + "</span><br>";
+  h += "<span style='font-size:13.5px'>신청·문의: " + e(it.where) + " (" + e(it.when) + ")</span>";
+  if(it.url && /^https?:\/\//i.test(it.url)){
+    h += "<br><a href='" + e(it.url) + "' target='_blank' rel='noopener' style='font-size:13.5px'>공고 보기</a>";
+  }
+  h += "</div>";
+  return h;
+}
+
+function jiwonBoardLinkHTML(){
+  return "<div style='margin:12px 0 0;font-size:13px;opacity:.85'>전체 목록은 "
+    + "<a href='" + HOMEPAGE_URL + JIWON_BOARD + "' target='_blank' rel='noopener'>지원사업·행사 게시판</a>"
+    + "에서 보실 수 있어요.</div>";
+}
+
+/* 지역에 맞는 것을 골라 돌려준다 */
+function jiwonPick(d, msg){
+  const citySido = jiwonCitySido(d);
+  const city = jiwonCityInText(msg, citySido);
+  const sido = (city && citySido[city]) || jiwonSidoInText(msg);
+  const wantEvent = ["행사","축제","박람회","전시회"].some(w => msg.includes(w));
+  const wantJiwon = ["지원","보조","신청","자재","농기계","공고"].some(w => msg.includes(w));
+
+  const today = jiwonToday();
+  let pool = d.items.filter(it => jiwonDay(it.end) >= today);
+  if(wantEvent && !wantJiwon) pool = pool.filter(it => it.kind === "행사");
+  else if(wantJiwon && !wantEvent) pool = pool.filter(it => it.kind === "지원사업");
+
+  const scored = [];
+  pool.forEach(it => {
+    let s = -1;
+    if(city && String(it.area||"").includes(city)) s = 100;
+    else if(sido && it.sido === sido) s = 60;
+    else if(it.sido === "전국") s = 20;
+    if(s < 0) return;
+    s += Math.max(0, 40 - Math.min(jiwonLeft(it), 40)) / 100;   // 마감 가까운 것 먼저
+    scored.push({it, s});
+  });
+  scored.sort((a,b) => b.s - a.s);
+  return {
+    city, sido,
+    list: scored.map(x => x.it),
+    cityHit: scored.filter(x => x.s >= 100).length,
+    sidoHit: scored.filter(x => x.s >= 60 && x.s < 100).length
+  };
+}
+
+/* 지원사업·행사 질문에 답한다. 답했으면 true */
+/* 지원사업·행사 답 뒤에 붙는 단추 — 제품 단추는 넣지 않는다.
+   게시판 자료에 「제품 연결 금지」라고 적혀 있고, 지원사업 안내에 제품이
+   따라붙으면 광고로 읽힌다 (2026-12-15 「봇은 정보 전달 위주」). */
+function jiwonChips(){
+  const list = [];
+  const cal = calendarChip();
+  if(cal) list.push(cal);
+  list.push({label:"다른 고민", value:"__reset__"});
+  list.push({label:"상담 연결", value:"__contact__", primary:true});
+  return list;
+}
+
+function tryAnswerJiwon(msg){
+  let fromAsk = false;
+  if(jiwonAwaitingRegion){
+    jiwonAwaitingRegion = false;
+    if(jiwonRegionInText(msg)) fromAsk = true;
+    else if(!isJiwonQuestion(msg)) return false;
+  }
+  if(!fromAsk && !isJiwonQuestion(msg)) return false;
+
+  const query = fromAsk ? (msg + " " + jiwonLastQuery) : msg;
+  if(!fromAsk) jiwonLastQuery = msg;
+
+  showTyping(async ()=>{
+    const d = await loadJiwon();
+    if(!d){
+      addBubbleHTML("지금은 지원사업 자료를 불러오지 못했어요." + jiwonBoardLinkHTML(), 'bot');
+      setChips(jiwonChips());
+      return;
+    }
+
+    const r = jiwonPick(d, query);
+
+    if(!r.city && !r.sido){
+      jiwonAwaitingRegion = true;
+      addBubble("어느 시·군이세요? 지역을 알려주시면 그 지역에서 지금 신청할 수 있는 것부터 알려드릴게요.", 'bot');
+      chipsBox.innerHTML = '';
+      return;
+    }
+
+    const where = r.city || r.sido;
+    if(r.list.length === 0){
+      addBubbleHTML(escapeHtml(where) + " 쪽은 지금 게시판에 올라와 있는 것이 없어요. 시·군청이나 지역 농업기술센터에 물어보시면 확실해요."
+        + jiwonBoardLinkHTML(), 'bot');
+      setChips(jiwonChips());
+      return;
+    }
+
+    const top = r.list.slice(0, 5);
+    let head = escapeHtml(where) + " 쪽에서 지금 볼 만한 것을 알려드릴게요.";
+    if(r.city && r.cityHit === 0){
+      const wider = r.sidoHit > 0 ? (escapeHtml(r.sido) + " 것과 전국 것") : "전국 단위로 신청할 수 있는 것";
+      head = escapeHtml(r.city) + " 것만 따로 올라온 건 없어서, " + wider + "으로 알려드릴게요. "
+           + "시·군에서 따로 하는 사업은 그 시·군청이나 지역 농업기술센터에 물어보시면 확실해요.";
+    } else if(!r.city && r.sidoHit === 0){
+      head = escapeHtml(where) + " 것만 따로 올라온 건 없어서, 전국 단위로 신청할 수 있는 것을 알려드릴게요.";
+    }
+    let html = head;
+    top.forEach(it => { html += jiwonItemHTML(it); });
+    html += jiwonBoardLinkHTML();
+    html += "<div style='margin:8px 0 0;font-size:12.5px;opacity:.8'>신청 조건·마감은 시·군마다 다를 수 있어요. 신청 전에 공고나 시·군청에 꼭 확인해 주세요.</div>";
+    addBubbleHTML(html, 'bot');
+    setChips(jiwonChips());
+  });
+  return true;
+}
 // 관주 또는 하우스(시설재배) 요청 시 임팩트골드 5리터(관주용)를 무조건 추천
 const GWANJU_HOUSE_PATTERNS = ["관주","하우스"];
 function isGwanjuOrHouseQuestion(msg){ return GWANJU_HOUSE_PATTERNS.some(p => msg.includes(p)); }
@@ -5212,6 +5582,11 @@ function handleUserMessage(raw){
     return;
   }
 
+  // -3.2) 지원사업·지역 행사를 물으면 홈페이지 게시판 자료로 답한다
+  if(tryAnswerJiwon(msg)) return;
+
+  // -3.1) 공시번호·공시 성분·유효기간을 물으면 공시 자료로 바로 답한다
+  if(tryAnswerGongsi(msg)) return;
   // -3) 제품명을 직접 언급하며 정보를 원하면 증상 진단으로 빠지지 않고 바로 안내
   const productInfoKey = detectProductInfoRequest(msg);
   if(productInfoKey){
@@ -5370,7 +5745,7 @@ function handleUserMessage(raw){
   // -1.2) 벼(수도작) + 유기농업자재 + 밑거름 조합 → 하이그로퍼골드 추천 (성분 상세는 안내하지 않음)
   if(currentCrop === "벼" && isOrganicBaseFertQuestion(msg)){
     showTyping(()=>{
-      addBubble("벼(수도작) 밑거름으로 유기농업자재를 찾으신다면 하이그로퍼골드를 추천드려요. 농촌진흥청에 유기농업자재로 공시된 제품이고, 토양 지력을 개선하고 작물 생육에 도움이 되는 미생물 활성을 촉진해줘요. 지효성이 좋아서 벼는 10a(300평)당 80~100kg 정도 밑거름으로 사용하시면 돼요.", 'bot');
+      addBubble("벼(수도작) 밑거름으로 유기농업자재를 찾으신다면 하이그로퍼골드를 추천드려요. 유기농업자재로 공시된 제품(공시-2-3-900)이고, 토양 지력을 개선하고 작물 생육에 도움이 되는 미생물 활성을 촉진해줘요. 지효성이 좋아서 벼는 10a(300평)당 80~100kg 정도 밑거름으로 사용하시면 돼요.", 'bot');
       setChips(followUpChips());
     });
     return;
