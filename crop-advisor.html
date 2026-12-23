@@ -3341,7 +3341,7 @@ const GONGSI_OTHER_NAMES = ["임팩트원","히미업","일소가드","벼밀콩
 
 /* 공시 자료는 없지만 직원에게 꼭 알려야 하는 제품 */
 const GONGSI_NOTE = {
-  "임팩트규산": "임팩트규산은 공시를 받은 자재가 아니에요. 유기농 재배에 쓰실 거면 사용법이 같은 임팩트규산 골드를 보세요(공시-2-4-241). 공시서에 적힌 자재 구분이 「병해관리용」일 뿐, 공시서에는 「이 자재는 효과와 성분함량 등을 보증하지 아니하고 유기농산물 생산을 위해 사용가능 여부만 검토한 자재입니다」라고 적혀 있어요."
+  "임팩트규산": "임팩트규산은 공시를 받은 자재가 아니에요. 유기농 재배에 쓰시려면 사용법이 같은 임팩트규산 골드를 쓰시면 됩니다(공시-2-4-241). 공시서에 적힌 자재 구분이 「병해관리용」일 뿐, 공시서에는 「이 자재는 효과와 성분함량 등을 보증하지 아니하고 유기농산물 생산을 위해 사용가능 여부만 검토한 자재입니다」라고 적혀 있어요."
 };
 
 /* 공시 자료가 아니라 「이 제품 더 써도 되나」를 묻는 말과 섞이지 않게,
@@ -3497,10 +3497,32 @@ function jiwonRegionInText(msg){
   return !!detectRegionFromText(msg);
 }
 
-const JIWON_PATTERNS = ["지원사업","지원 사업","보조사업","보조금","지원금","반값 농자재",
-  "농자재 지원","농기계 지원","지원받을","지원 받을","지원 공고","신청 기간","농업 행사",
-  "행사","축제","박람회","전시회","지원해 주는","지원해주는"];
-function isJiwonQuestion(msg){ return JIWON_PATTERNS.some(w => msg.includes(w)); }
+/* 「행사」「보조금」 같은 낱말은 농사 질문에도 흔히 섞인다
+   (「마을 행사 때 쓸 비료」, 「보조금 받은 임팩트원 사용법」).
+   그래서 사업·행사 자체를 묻는 말만 이 분기를 타게 한다
+   (2026-12-23 봇 시험에서 농사 질문 18개가 모두 가로채진 것을 고침). */
+const JIWON_CORE = ["지원사업","지원 사업","보조사업","반값 농자재","지원사업 공고"];
+const JIWON_MAYBE = ["보조금","지원금","농자재 지원","농기계 지원","지원받을","지원 받을",
+  "지원 공고","농업 행사","행사","축제","박람회","전시회","설명회","지원해 주는","지원해주는"];
+const JIWON_ASK = ["있어","있나","있을까","있는지","있습니까","언제","어디","뭐","무엇","알려",
+  "신청","접수","공고","모집","일정","받을 수","해주는","해 주는"];
+/* 농사 이야기가 섞여 있으면 사업 질문이 아니다 */
+const JIWON_FARM_WORDS = ["비료","영양제","제품","추천","살포","관주","엽면","시비","웃거름","밑거름",
+  "병","해충","방제","약","시들","노래","누래","당도","착색","뿌리","잎","열매","수확","재배",
+  "심었","심은","정식","파종","포기","모종","화분","텃밭","하우스","사용법","쓰는 법","주는 법"];
+function jiwonLooksFarmTalk(msg){
+  if(JIWON_FARM_WORDS.some(w => msg.includes(w))) return true;
+  if(CROP_LIST.some(c => msg.includes(c))) return true;
+  if(GONGSI_ALIASES.some(a => msg.includes(a[0]))) return true;
+  if(GONGSI_OTHER_NAMES.some(n => msg.includes(n))) return true;
+  return false;
+}
+function isJiwonQuestion(msg){
+  if(JIWON_CORE.some(w => msg.includes(w))) return true;
+  if(!JIWON_MAYBE.some(w => msg.includes(w))) return false;
+  if(jiwonLooksFarmTalk(msg)) return false;
+  return JIWON_ASK.some(w => msg.includes(w));
+}
 
 function jiwonBadge(it){
   const left = jiwonLeft(it);
@@ -3509,6 +3531,7 @@ function jiwonBadge(it){
     if(toStart > 0) return jiwonMd(it.start) + " 시작";
     return "진행 중 ~" + jiwonMd(it.end);
   }
+  if(left <= 0) return "오늘 마감";
   if(left <= 7) return "마감 임박 D-" + left;
   return jiwonMd(it.end) + "까지";
 }
