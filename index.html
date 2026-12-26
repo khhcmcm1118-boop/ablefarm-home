@@ -378,7 +378,7 @@
       <div class="af-media" style="position:relative;height:440px;border-radius:20px;overflow:hidden;background:#16271c">
         <video id="hi-video" key="{{ hiKey }}" ref="{{ hiVideoRef }}" preload="metadata" muted="" loop="" playsinline="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block"></video>
         <div style="position:absolute;inset:auto 0 0 0;padding:26px 28px;background:linear-gradient(180deg,rgba(15,28,20,0) 0%,rgba(15,28,20,.88) 62%)">
-          <div style="font-size:11.5px;font-weight:700;letter-spacing:.12em;color:#a9d18a;margin-bottom:6px">FIELD PROVEN</div>
+          <div style="font-size:11.5px;font-weight:700;letter-spacing:.12em;color:#a9d18a;margin-bottom:6px">사용 안내</div>
           <div style="font-size:19px;font-weight:800;color:#fff;line-height:1.35;text-wrap:pretty">{{ hiQuote }}</div>
         </div>
         <span class="af-btn" onClick="{{ hiNext }}" title="다음 제품" style="position:absolute;top:18px;right:18px;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.22);backdrop-filter:blur(6px);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center">→</span>
@@ -1508,16 +1508,16 @@ class Component extends DCLogic {
   }
 
   static HILITE = [
-    { name: '임팩트골드', headline: '토양개량과 생육을\n동시에 잡는 유기농업자재',
-      video: 'assets/video/winter-house.mp4', poster: 'assets/products/p15.jpg', fit: 'contain', start: 42, hold: 18,
-      quote: '겨울 하우스에는 1,000배로 물에 타서, 7~10일 간격으로 1~3회 관주합니다.',
-      stats: [['공시-2-3-802', '유기농업자재 공시'], ['혈액발효액', '목초액·해조추출물'], ['500㎖·5ℓ', '액제 포장']],
-      steps: [['STEP 1', '토양개량은 관주, 수세 회복은 엽면살포'], ['STEP 2', '생육 단계에 맞춰 7~10일 간격 반복'], ['STEP 3', '염류·과습 피해 후 회복 처방으로 활용']] },
     { name: '히미업', headline: '겨울 하우스 모종에,\n히미나는 히미업',
       video: 'assets/video/himiup.mp4', poster: 'assets/products/p24.jpg', fit: 'contain', hold: 23,
       quote: '모종이 약하면 한 해 농사가 흔들립니다.',
       stats: [['1,000배', '물 20ℓ당 20㎖'], ['800배', '스트레스 심할 때'], ['500㎖', '액제 포장']],
       steps: [['STEP 1', '육묘기·정식 초기에 엽면살포'], ['STEP 2', '겨울에는 맑은 날 오전에 살포'], ['STEP 3', '저녁 전에 잎이 마르게 관리']] },
+    { name: '임팩트골드', headline: '토양개량과 생육을\n동시에 잡는 유기농업자재',
+      video: 'assets/video/winter-house.mp4', poster: 'assets/products/p15.jpg', fit: 'contain', start: 42, hold: 18,
+      quote: '겨울 하우스에는 1,000배로 물에 타서, 7~10일 간격으로 1~3회 관주합니다.',
+      stats: [['공시-2-3-802', '유기농업자재 공시'], ['혈액발효액', '목초액·해조추출물'], ['500㎖·5ℓ', '액제 포장']],
+      steps: [['STEP 1', '토양개량은 관주, 수세 회복은 엽면살포'], ['STEP 2', '생육 단계에 맞춰 7~10일 간격 반복'], ['STEP 3', '염류·과습 피해 후 회복 처방으로 활용']] },
     { name: '하이슈거', headline: '겨울 딸기 수확기,\n당도·착색 관리',
       video: 'assets/video/hisugar.mp4', poster: 'assets/products/p22.jpg', fit: 'contain', hold: 20,
       quote: '열매가 굵어지고 색이 들 때, 수확 30~50일 전부터 챙깁니다.',
