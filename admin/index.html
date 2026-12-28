@@ -1319,8 +1319,12 @@
           </div>
           <div id="retList" style="margin-top:12px"></div>
         </div>
-        <div class="card"><h3 class="left" style="margin:0 0 8px">창고 확인을 기다리는 반품</h3>
-          <div class="scroll"><table id="retWait"></table></div></div>
+        <div class="card"><h3 class="left" style="margin:0 0 4px">반품입고 — 창고 확인을 기다리는 반품</h3>
+          <div class="tiny muted">실제로 들어온 수량과 상태를 확인하면 그때 재고가 늘어납니다. 매출은 바뀌지 않습니다.</div>
+          <div id="retWait" style="margin-top:12px"></div></div>
+        <div class="card"><h3 class="left" style="margin:0 0 4px">불량품 — 재생하거나 폐기하기</h3>
+          <div class="tiny muted">재생한 수량은 팔 수 있는 재고로 올라가고, 폐기한 수량은 없어집니다.</div>
+          <div id="retBad" style="margin-top:12px"></div></div>
         <div class="card"><h3 class="left" style="margin:0 0 8px">최근 60일 안에 정한 반품</h3>
           <div class="scroll"><table id="retDone"></table></div></div>
       </div>
@@ -1808,7 +1812,6 @@ function renderRet(){
           '<td class="tiny">' + esc(g.wh) + '</td><td>' + last(g) + '</td></tr>';
       }).join('') : '<tr><td class="muted tiny" colspan="5">' + none + '</td></tr>') + '</tbody>';
   }
-  table('#retWait', d.wait || [], '접수일', function(){ return '<span class="tiny muted">출하앱 「반품입고」에서 확인하면 위로 올라옵니다</span>'; }, '없습니다.');
   table('#retDone', d.done || [], '정한 날', function(g){
     return g.status === '반영안함'
       ? '<b>반영 안 함</b> <button class="btn sm" data-rundo="' + esc(g.id) + '">다시 정하기</button>'
@@ -1901,7 +1904,136 @@ function retSkip(id){
     }).catch(function(e){ toast(e.message, 'err'); retCheck(false); });
   });
 }
-$('#btnRetReload').addEventListener('click', function(){ retCheck(false); });
+$('#btnRetReload').addEventListener('click', function(){ retCheck(false); retWork(); });
+
+/* ── 반품입고 확인 · 접수 취소 · 불량품 처분 — 출하앱 관리 계정과 같은 일을 관제에서도 (2026-12-28 사장님 지시)
+ *    서버 함수는 출하앱과 **같은 것**을 부른다. 셈은 전부 서버가 하고 여기서는 묻기만 한다.
+ *    적는 중에 지워지지 않게, 탭을 열 때·「새로고침」·저장한 뒤에만 다시 읽는다. */
+function retWork(){
+  var seq = RTN.work = (RTN.work || 0) + 1;
+  call('api_returnRecvList', S.token, 30).then(function(d){ if (seq === RTN.work) retKeep('#retWait', function(){ renderRetWait(d); }); })
+    .catch(function(e){ if (seq === RTN.work) $('#retWait').innerHTML = '<div class="neg tiny">' + esc(e.message) + '</div>'; });
+  call('api_disposeList', S.token).then(function(d){ if (seq === RTN.work) retKeep('#retBad', function(){ renderRetBad(d.list || []); }); })
+    .catch(function(e){ if (seq === RTN.work) $('#retBad').innerHTML = '<div class="neg tiny">' + esc(e.message) + '</div>'; });
+}
+/** 재고가 바뀐 뒤 — 이 화면과 재고·현황을 다시 읽는다 */
+function retMoved(){ retCheck(false); retWork(); loadStock(); loadDash(); }
+/** 목록을 다시 그려도 **적던 값은 그대로** 둔다 — 한 건을 저장했다고 옆 칸이 첫값으로 돌아가면 틀린 수량이 저장된다 */
+function retKeep(sel, draw){
+  var kept = {};
+  $$(sel + ' [data-key]').forEach(function(el){ if (el.value !== el.dataset.def) kept[el.dataset.key] = el.value; });
+  draw();
+  $$(sel + ' [data-key]').forEach(function(el){
+    el.dataset.def = el.value;
+    if (kept.hasOwnProperty(el.dataset.key)) el.value = kept[el.dataset.key];
+  });
+}
+/** 빈칸·소수·음수는 null — 빈칸을 0 으로 바꾸면 「안 들어왔다」로 저장된다 */
+function retInt(el){ var s = String(el.value).trim(); return /^\d+$/.test(s) ? Number(s) : null; }
+
+function renderRetWait(d){
+  var list = (d.list || []).map(function(g){
+    return { g: g, items: g.items.filter(function(it){ return it.st === '접수'; }) };
+  }).filter(function(x){ return x.items.length; });
+  function opts(all, on){
+    return (all.indexOf(on) === -1 ? '<option value="">고르세요</option>' : '') + all.map(function(o){
+      return '<option' + (o === on ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('');
+  }
+  $('#retWait').innerHTML = !list.length ? '<div class="muted tiny">기다리는 반품이 없습니다.</div>' : list.map(function(x, i){
+    return '<div class="dlvCard" data-rw="' + i + '">' +
+      '<div class="top"><div><div class="cust">' + esc(x.g.cust) + '</div><div class="oid">' + esc(x.g.id) + '</div></div>' +
+        '<div class="tiny muted">접수 ' + esc(x.g.date) + (x.g.by ? ' · ' + esc(x.g.by) : '') + (x.g.rep ? ' · 담당 ' + esc(x.g.rep) : '') + '</div></div>' +
+      '<div class="items">' + x.items.map(function(it, j){
+        var key = ' data-key="' + esc(x.g.id + '|' + it.row + '|' + it.prod + '|');
+        return '<div data-rwi="' + j + '" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:5px 0">' +
+          '<span style="flex:1 1 170px"><b>' + esc(it.prod) + ' ' + esc(it.size) + '</b> · 접수 ' + num(it.qty) + '개' +
+            (it.memo ? '<br><span class="muted">비고: ' + esc(it.memo) + '</span>' : '') + '</span>' +
+          '<label class="tiny">받은 수량 <input type="number" min="0" max="' + it.qty + '" step="1" value="' + it.qty + '" data-k="recv"' + key + 'r" style="width:90px"></label>' +
+          '<select data-k="qual"' + key + 'q" aria-label="상태" style="width:auto">' + opts(d.quals || ['양품','불량'], it.qual) + '</select>' +
+          '<select data-k="wh"' + key + 'w" aria-label="창고" style="width:auto">' + opts(d.whs || S.warehouses, it.wh) + '</select></div>';
+      }).join('') + '</div>' +
+      // 일부를 이미 받은 건은 서버가 취소를 막으므로 단추도 두지 않는다
+      '<div class="act">' + (x.items.length === x.g.items.length ? '<button class="btn sm" data-rwx>접수 취소</button> ' : '') + '<button class="btn sm green" data-rwok>입고확인</button></div></div>';
+  }).join('');
+  $$('#retWait [data-rw]').forEach(function(c){
+    var x = list[Number(c.dataset.rw)];
+    c.querySelector('[data-rwok]').addEventListener('click', function(){ retRecv(x, c, this); });
+    var rx = c.querySelector('[data-rwx]');
+    if (rx) rx.addEventListener('click', function(){ retCancel(x, this); });
+  });
+}
+function retRecv(x, card, btn){
+  var bad = '', got = 0, short = 0, lines = [];
+  var items = x.items.map(function(it, j){
+    var box = card.querySelector('[data-rwi="' + j + '"]'), name = it.prod + ' ' + it.size;
+    var q = retInt(box.querySelector('[data-k="recv"]')), qual = box.querySelector('[data-k="qual"]').value, wh = box.querySelector('[data-k="wh"]').value;
+    if (q === null) bad = bad || name + ' — 받은 수량을 넣으세요. 안 들어왔으면 0 을 넣으세요.';
+    else if (q > it.qty) bad = bad || name + ' — 접수한 ' + num(it.qty) + '개보다 많습니다.';
+    if (!qual || !wh) bad = bad || name + ' — 상태와 창고를 고르세요.';
+    got += q || 0; short += it.qty - (q || 0);
+    lines.push(esc(name) + ' <b>' + num(q || 0) + '개</b> · ' + esc(qual) + ' → ' + esc(wh) + (qual === '불량' ? ' 「불량」 칸' : ' 재고'));
+    return { row: it.row, recv: q, qual: qual, wh: wh, prod: it.prod, qty: it.qty };
+  });
+  if (bad){ toast(bad, 'err'); return; }
+  ask('', { title: '입고확인할까요?', yes: '입고확인',
+    html: '<b>' + esc(x.g.cust) + '</b> · ' + esc(x.g.id) + '\n' + lines.join('\n') +
+      (got ? '' : '\n<b class="neg">하나도 들어오지 않은 것으로 적습니다.</b>') +
+      (short ? '\n<b>접수보다 ' + num(short) + '개 덜 왔습니다.</b>' : '') +
+      '\n\n확인하면 재고가 바로 늘어나고, 다시 고칠 수 없습니다. 장부에 반영할지는 그다음에 위에서 정합니다.' })
+  .then(function(yes){
+    if (!yes) return;
+    btn.disabled = true;
+    call('api_returnRecv', S.token, x.g.id, { items: items }).then(function(d){
+      toast('입고확인했습니다 · ' + num(d.got) + '개', 'ok'); retMoved();
+    }).catch(function(e){ toast(e.message, 'err'); retMoved(); });
+  });
+}
+function retCancel(x, btn){
+  ask('', { title: '반품 접수를 취소할까요?', yes: '접수 취소', no: '그대로 두기', danger: true,
+    html: '<b>' + esc(x.g.cust) + '</b> · ' + esc(x.g.id) + '\n' +
+      x.items.map(function(it){ return esc(it.prod + ' ' + it.size) + ' ' + num(it.qty) + '개'; }).join('\n') +
+      '\n\n아직 물건을 받기 전이라 재고와 매출은 바뀌지 않습니다.' })
+  .then(function(yes){
+    if (!yes) return;
+    btn.disabled = true;
+    call('api_returnCancel', S.token, x.g.id).then(function(){ toast('접수를 취소했습니다 · ' + x.g.id, 'ok'); retWork(); })
+      .catch(function(e){ toast(e.message, 'err'); retWork(); });
+  });
+}
+function renderRetBad(list){
+  $('#retBad').innerHTML = !list.length ? '<div class="muted tiny">남아 있는 불량품이 없습니다.</div>' : list.map(function(x, i){
+    return '<div class="dlvCard" data-rb="' + i + '" style="display:flex; flex-wrap:wrap; gap:10px; align-items:center">' +
+      '<span style="flex:1 1 200px"><b>' + esc(x.prod) + ' ' + esc(x.size) + '</b> · ' + esc(x.wh) + ' · 남은 불량품 <b class="neg">' + num(x.bad) + '개</b>' +
+        (x.custs && x.custs.length ? '<br><span class="tiny muted">' + esc(x.custs.join(', ')) + '</span>' : '') + '</span>' +
+      '<label class="tiny">재생 <input type="number" min="0" step="1" placeholder="0" data-k="reuse" data-key="' + esc([x.wh, x.prod, x.size, 'r'].join('|')) + '" style="width:80px"></label>' +
+      '<label class="tiny">폐기 <input type="number" min="0" step="1" placeholder="0" data-k="scrap" data-key="' + esc([x.wh, x.prod, x.size, 's'].join('|')) + '" style="width:80px"></label>' +
+      '<button class="btn sm dark" data-rbok>처분 저장</button></div>';
+  }).join('');
+  $$('#retBad [data-rb]').forEach(function(c){
+    c.querySelector('[data-rbok]').addEventListener('click', function(){ retDispose(list[Number(c.dataset.rb)], c, this); });
+  });
+}
+function retDispose(x, card, btn){
+  function v(k){ var el = card.querySelector('[data-k="' + k + '"]'); return !el.value && !el.validity.badInput ? 0 : retInt(el); }
+  var r = v('reuse'), s = v('scrap');
+  if (r === null || s === null){ toast('재생·폐기 수량은 0 이상 숫자로 넣으세요.', 'err'); return; }
+  if (!r && !s){ toast('재생이나 폐기 수량을 넣으세요.', 'err'); return; }
+  if (r + s > x.bad){ toast('재생과 폐기를 더한 ' + num(r + s) + '개가 남은 ' + num(x.bad) + '개보다 많습니다.', 'err'); return; }
+  ask('', { title: '불량품을 처분할까요?', yes: '처분 저장', danger: s > 0,
+    html: '<b>' + esc(x.prod + ' ' + x.size) + '</b> · ' + esc(x.wh) + '\n' +
+      (r ? '재생 <b>' + num(r) + '개</b> — 팔 수 있는 재고로 올라갑니다.\n' : '') +
+      (s ? '폐기 <b>' + num(s) + '개</b> — 재고에서 없어집니다.\n' : '') + '\n저장한 뒤에는 화면에서 되돌릴 수 없습니다.' })
+  .then(function(yes){
+    if (!yes) return;
+    btn.disabled = true;
+    // 보낸 수량은 다시 그릴 때 되살리지 않는다 — 칸에 남으면 또 처분하기 쉽다
+    card.querySelectorAll('[data-key]').forEach(function(el){ el.removeAttribute('data-key'); });
+    // bad 를 같이 보낸다 — 화면이 본 수량과 서버의 지금 수량이 다르면 서버가 멈춘다
+    call('api_dispose', S.token, { items: [{ wh: x.wh, prod: x.prod, size: x.size, bad: x.bad, reuse: r, scrap: s }] }).then(function(d){
+      toast('처분했습니다 · 재생 ' + num(d.reuse) + '개 · 폐기 ' + num(d.scrap) + '개', 'ok'); retMoved();
+    }).catch(function(e){ toast(e.message, 'err'); retMoved(); });
+  });
+}
 $('#btnRetNew').addEventListener('click', function(){
   $$('#tabs button').filter(function(b){ return b.dataset.v === 'stock'; })[0].click();
   setInMode(true);
@@ -2351,7 +2483,7 @@ $$('#tabs button').forEach(function(b){
       loadRegion();
     }
     if (b.dataset.v === 'moves' && !S.moves) loadMoves();
-    if (b.dataset.v === 'ret') retCheck(false);
+    if (b.dataset.v === 'ret'){ retCheck(false); retWork(); }
     if (b.dataset.v === 'refs' && !S.refs) loadRefs();
     if (b.dataset.v === 'rank') loadRank();
     ST.on = (b.dataset.v === 'settle');
@@ -3236,7 +3368,7 @@ function saveInReturn(items, b){
       if (!d.wait) return d;
       return ask('출하앱에서 이미 접수된 같은 반품이 있습니다.\n' +
         d.wait.map(function(x){ return '· ' + x.id + ' · ' + x.prod + ' ' + x.size + ' × ' + num(x.qty); }).join('\n') +
-        '\n같은 물건이면 취소하고, 출하앱 「반품입고」에서 확인하세요.',
+        '\n같은 물건이면 취소하고, 위쪽 「반품」 메뉴에서 입고확인을 누르세요.',
         { title: '다른 반품이 맞습니까?', yes: '다른 반품입니다 — 등록', danger: true }).then(function(yes){
           if (!yes) return null;
           body.force = true; return call('api_returnDirect', S.token, body);
