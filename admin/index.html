@@ -1207,6 +1207,20 @@
           </div>
           <div class="card">
             <h3 class="left">입고 등록</h3>
+            <!-- 반품 단추 (2026-12-28 사장님 지시) -->
+            <div class="row" style="margin-bottom:12px">
+              <button class="btn sm dark" id="inModeIn" type="button">입고</button>
+              <button class="btn sm" id="inModeRet" type="button">↩ 반품</button>
+            </div>
+            <div id="inRetBox" style="display:none; margin-bottom:12px; padding:12px; border-radius:10px; background:var(--memo-bg)">
+              <label class="f">거래처</label>
+              <input id="inRetCust" type="text" list="inRetCustList" placeholder="물건이 나간 거래처 이름" autocomplete="off">
+              <datalist id="inRetCustList"></datalist>
+              <div class="grid2" style="margin-top:10px">
+                <div><label class="f">상태</label><select id="inRetQual"><option value="">양품 (다시 팔 수 있음)</option><option value="1">불량</option></select></div>
+                <div><label class="f">나갈 때 구분</label><select id="inRetSample"><option value="">정상 판매분</option><option value="1">샘플로 나간 것</option></select></div>
+              </div>
+            </div>
             <div class="grid2">
               <div><label class="f">창고</label><select id="inWh"></select></div>
               <div><label class="f">입고일</label><input id="inDate" type="date"></div>
@@ -1215,7 +1229,7 @@
             <button class="btn sm" id="btnAddIn" style="margin-top:8px">+ 품목 추가</button>
             <label class="f" style="margin-top:14px">비고</label>
             <input id="inMemo" type="text" placeholder="예: ○○공장 입고분">
-            <div class="tiny muted" style="margin-top:8px">재고를 줄이려면 수량을 <b>음수</b>로 넣으세요 (예: 파손 2개 → -2).<br><b>반품</b>은 여기 넣지 마세요 — 물류가 「반품입고」에서 확인하면 아래 목록에 저절로 뜹니다.</div>
+            <div class="tiny muted" style="margin-top:8px">재고를 줄이려면 수량을 <b>음수</b>로 넣으세요 (예: 파손 2개 → -2).<br><b>반품</b>은 위의 「↩ 반품」을 누르고 넣으세요. 출하앱에서 이미 접수한 반품은 다시 넣지 마세요 — 물류가 「반품입고」에서 확인하면 아래 목록에 저절로 뜹니다.</div>
             <button class="btn green" id="btnSaveIn" style="width:100%; margin-top:14px">입고 저장</button>
             <h3 class="left" style="margin-top:22px">최근 입고</h3>
             <div class="scroll" style="max-height:30vh"><table id="inTable" class="plain"></table></div>
@@ -2963,6 +2977,8 @@ function renderInItems(){
     return '<div class="row" data-i="' + i + '" style="margin-bottom:8px">' +
       '<select class="nProd grow">' + prodOptions(it.prod ? it.prod + '|' + it.size : '') + '</select>' +
       '<input class="nQty" type="number" step="1" placeholder="수량" value="' + esc(it.qty) + '" style="width:104px">' +
+      (S.inRet && !$('#inRetSample').value
+        ? '<input class="nPrice" type="number" step="1" min="0" placeholder="단가 (0=매출 그대로)" value="' + esc(it.price == null ? '' : it.price) + '" style="width:168px">' : '') +
       '<button class="btn sm" data-del="' + i + '">삭제</button></div>';
   }).join('');
   $$('#inItems [data-i]').forEach(function(box){
@@ -2971,15 +2987,114 @@ function renderInItems(){
       var p = this.value.split('|'); S.inItems[i].prod = p[0] || ''; S.inItems[i].size = p[1] || '';
     });
     box.querySelector('.nQty').addEventListener('input', function(){ S.inItems[i].qty = this.value; });
+    var np = box.querySelector('.nPrice');
+    if (np) np.addEventListener('input', function(){ S.inItems[i].price = this.value; });
   });
   $$('#inItems [data-del]').forEach(function(b){
     b.addEventListener('click', function(){ S.inItems.splice(Number(b.dataset.del), 1); renderInItems(); });
   });
 }
 $('#btnAddIn').addEventListener('click', addInItem);
+
+/* ── 입고 / 반품 고르기 (2026-12-28 사장님 지시) ──
+   반품은 「입고」 탭에 넣지 않는다 — 재고가 두 번 세어진다. 서버 api_returnDirect 가
+   반품 접수와 입고확인을 한 번에 한다. 매출은 나중에 원장 반영을 눌러야 깎인다. */
+function setInMode(ret){
+  S.inRet = !!ret;
+  $('#inModeIn').className = 'btn sm' + (ret ? '' : ' dark');
+  $('#inModeRet').className = 'btn sm' + (ret ? ' dark' : '');
+  $('#inRetBox').style.display = ret ? '' : 'none';
+  $('#btnSaveIn').textContent = ret ? '반품 입고 저장' : '입고 저장';
+  if (ret && S.refs) $('#inRetCustList').innerHTML = (S.refs.custs || []).map(function(c){
+    return '<option value="' + esc(String(c.v[1] || '').trim()) + '">'; }).join('');
+  renderInItems();
+}
+$('#inModeIn').addEventListener('click', function(){ setInMode(false); });
+$('#inModeRet').addEventListener('click', function(){ setInMode(true); });
+$('#inRetSample').addEventListener('change', renderInItems);
+function saveInReturn(items, b){
+  var cust = $('#inRetCust').value.trim(), sample = !!$('#inRetSample').value, bad = !!$('#inRetQual').value;
+  if (!cust){ toast('거래처를 넣으세요.', 'err'); return; }
+  if (items.some(function(it){ return !(Number(it.qty) > 0); })){ toast('반품 수량은 0보다 크게 넣으세요.', 'err'); return; }
+  if (!sample && items.some(function(it){ return it.price == null || String(it.price).trim() === '' || Number(it.price) < 0; })){
+    toast('단가를 넣으세요. 매출을 깎지 않으려면 0 을 넣으세요.', 'err'); return; }
+  var total = items.reduce(function(a, it){ return a + (sample ? 0 : Number(it.qty) * Number(it.price)); }, 0);
+  var wh = $('#inWh').value, date = $('#inDate').value;
+  ask('거래처: ' + cust + '\n입고일: ' + date + ' · 창고: ' + wh + '\n' +
+      items.map(function(it){ return '· ' + it.prod + ' ' + it.size + ' × ' + num(Number(it.qty)); }).join('\n') +
+      '\n' + (bad ? '불량 — 불량품 칸에 들어갑니다.' : '양품 — 재고가 바로 늘어납니다.') + '\n' +
+      (total ? '원장에 반영하면 매출이 ' + num(total) + '원 깎입니다.' : '매출은 깎이지 않습니다.') +
+      (date.slice(0, 7) !== ymd(new Date()).slice(0, 7) ? '\n⚠ 이번 달이 아닌 날짜입니다. 맞는지 확인하세요.' : ''),
+      { title: '반품으로 등록할까요?', yes: '반품 등록' }).then(function(ok){
+    if (!ok) return;
+    b.disabled = true;
+    // 같은 내용을 다시 보내면 같은 열쇠가 간다 — 서버가 두 번 넣지 않는다
+    var body = { cust: cust, date: date, wh: wh, memo: $('#inMemo').value, bad: bad,
+      items: items.map(function(it){ return { prod: it.prod, size: it.size, qty: Number(it.qty),
+        price: sample ? 0 : Number(it.price), sample: sample }; }) };
+    var sig = JSON.stringify(body);
+    if (!S.retKey || S.retSig !== sig){ S.retSig = sig; S.retKey = Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
+    body.key = S.retKey;
+    call('api_returnDirect', S.token, body).then(function(d){
+      if (!d.wait) return d;
+      return ask('출하앱에서 이미 접수된 같은 반품이 있습니다.\n' +
+        d.wait.map(function(x){ return '· ' + x.id + ' · ' + x.prod + ' ' + x.size + ' × ' + num(x.qty); }).join('\n') +
+        '\n같은 물건이면 취소하고, 출하앱 「반품입고」에서 확인하세요.',
+        { title: '다른 반품이 맞습니까?', yes: '다른 반품입니다 — 등록', danger: true }).then(function(yes){
+          if (!yes) return null;
+          body.force = true; return call('api_returnDirect', S.token, body);
+        });
+    }).then(function(d){
+      if (!d) return;
+      S.retKey = '';
+      toast('반품 ' + d.id + ' 등록 · ' + num(d.got) + '개 · ' + d.wh + (d.warn ? ' · ' + d.warn : ''), 'ok');
+      S.inItems = []; $('#inMemo').value = ''; $('#inRetCust').value = '';
+      $('#inRetQual').value = ''; $('#inRetSample').value = '';
+      S.inItems.push({ prod:'', size:'', qty:'' }); setInMode(false);
+      loadStock(); loadReceipts(); loadDash();
+    }).catch(function(e){
+      toast(e.message + (/통신|응답/.test(e.message) ? '\n저장됐을 수 있습니다. 「최근 입고」에 있는지 먼저 확인하세요.' : ''), 'err');
+      loadReceipts();
+    }).then(function(){ b.disabled = false; });
+  });
+}
+
+/* ── 최근 입고 한 줄 상세 — 비고를 보고 고친다 (2026-12-28 사장님 지시) ── */
+function openReceipt(r){
+  var m = $('#modal'), ret = r.kind === '반품', old = String(r.note || '');
+  function line(k, v){ return v ? '<div class="row" style="padding:5px 0"><span class="muted" style="width:76px">' + k + '</span><b class="grow">' + esc(v) + '</b></div>' : ''; }
+  m.innerHTML = '<div class="box" role="dialog" aria-modal="true"><h3>' + (ret ? '반품 입고 내역' : '입고 내역') + '</h3>' +
+    line('일자', r.date) + line('창고', r.wh) + line('제품', r.prod + ' ' + r.size) + line('수량', num(r.qty) + '개') +
+    (ret ? line('거래처', r.cust) + line('반품번호', r.id) +
+           line('구분', (r.bad ? '불량' : '양품') + (r.sample ? ' · 샘플' : '')) : '') +
+    line('입력', r.by + (r.at ? ' · ' + r.at : '')) +
+    '<label class="f" style="margin-top:10px">비고</label>' +
+    '<textarea id="rcMemo" rows="4" maxlength="500" style="width:100%" placeholder="적어 둔 비고가 없습니다"></textarea>' +
+    '<div class="btns"><button class="btn" id="rcClose">닫기</button><button class="btn green" id="rcSave">비고 저장</button></div></div>';
+  $('#rcMemo').value = old;
+  m.classList.add('on');
+  function close(){
+    m.classList.remove('on'); m.innerHTML = '';
+    document.removeEventListener('keydown', onKey); m.removeEventListener('click', onBack);
+  }
+  function onKey(e){ if (e.key === 'Escape') close(); }
+  function onBack(e){ if (e.target === m && $('#rcMemo').value === old) close(); }   // 고치던 글을 날리지 않게
+  document.addEventListener('keydown', onKey); m.addEventListener('click', onBack);
+  $('#rcClose').addEventListener('click', close);
+  $('#rcSave').addEventListener('click', function(){
+    var b = this, v = $('#rcMemo').value.trim();
+    if (v === old.trim()){ close(); return; }
+    b.disabled = true;
+    call('api_receiptMemo', S.token, { kind: r.kind, row: r.row, id: r.id || '', prod: r.prod, size: r.size,
+      qty: r.qty, date: r.date, wh: r.wh, at: r.at || '', old: old, memo: v }).then(function(){
+      toast('비고를 고쳤습니다.', 'ok'); close(); loadReceipts();
+    }).catch(function(e){ toast(e.message, 'err'); b.disabled = false; });
+  });
+}
 $('#btnSaveIn').addEventListener('click', function(){
   var items = S.inItems.filter(function(it){ return it.prod && Number(it.qty) !== 0; });
   if (!items.length){ toast('제품과 수량을 넣으세요.', 'err'); return; }
+  if (S.inRet){ saveInReturn(items, this); return; }
   var b = this; b.disabled = true;
   call('api_receive', S.token, {
     date: $('#inDate').value, wh: $('#inWh').value, memo: $('#inMemo').value,
@@ -2993,21 +3108,25 @@ $('#btnSaveIn').addEventListener('click', function(){
 function loadReceipts(){
   call('api_myReceipts', S.token, 30).then(function(list){
     $('#inTable').innerHTML = '<thead><tr><th>일자</th><th>창고</th><th>제품</th><th class="num">수량</th><th>입력</th></tr></thead><tbody>' +
-      (list.length ? list.map(function(r){
+      (list.length ? list.map(function(r, i){
         /* 반품으로 들어온 줄은 눈에 띄게 — 창고가 손으로 넣은 입고와 섞여 보이면 안 된다.
            「입고」 탭에는 줄이 없고 「반품」 탭에서 가져와 보여 주는 것이다. */
         var ret = (r.kind === '반품');
-        return '<tr><td class="tiny">' + esc(r.date) + '</td><td class="tiny">' + esc(r.wh) + '</td>' +
+        return '<tr data-rc="' + i + '" style="cursor:pointer" title="누르면 내역과 비고를 봅니다"><td class="tiny">' + esc(r.date) + '</td><td class="tiny">' + esc(r.wh) + '</td>' +
           '<td class="tiny">' +
             (ret ? '<b style="color:var(--amber)">반품</b> ' : '') +
             esc(r.prod) + ' ' + esc(r.size) +
             (ret && r.bad ? ' <b style="color:var(--red)">불량</b>' : '') +
             (ret && r.sample ? ' <span class="muted">샘플</span>' : '') +
+            (r.note ? ' <span title="비고 있음">📝</span>' : '') +
             (ret && r.cust ? '<br><span class="muted">' + esc(r.cust) + '</span>' : '') +
           '</td>' +
           '<td class="num' + (r.qty < 0 ? ' neg' : '') + '">' + num(r.qty) + '</td>' +
           '<td class="tiny muted">' + esc(r.by) + '</td></tr>';
       }).join('') : '<tr><td class="muted">최근 입고가 없습니다.</td></tr>') + '</tbody>';
+    $$('#inTable tr[data-rc]').forEach(function(tr){
+      tr.addEventListener('click', function(){ openReceipt(list[Number(tr.dataset.rc)]); });
+    });
   }).catch(function(e){ toast(e.message, 'err'); });
 }
 
