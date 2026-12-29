@@ -38,6 +38,10 @@
   main{max-width:1180px;margin:18px auto 0;padding:0 24px 60px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
   .card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:18px 18px 16px;display:flex;flex-direction:column;gap:9px}
   .card.done{opacity:.55}
+  .card.fert{background:#eef7d9;border:2px solid #7DB82A;padding:17px 17px 15px}
+  .fbadge{font-size:12px;font-weight:800;padding:4px 9px;border-radius:100px;background:#1E5C1E;color:#fff}
+  .why{margin:0;font-size:14px;line-height:1.5;font-weight:700;color:#1E5C1E}
+  .only{font-size:14px;color:#1E5C1E;font-weight:800;display:flex;gap:6px;align-items:center;background:#eef7d9;border:2px solid #7DB82A;border-radius:100px;padding:7px 14px;cursor:pointer}
   .top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
   .kind{font-size:12px;font-weight:800;color:var(--leaf);letter-spacing:.04em}
   .pill{font-size:12px;font-weight:800;padding:4px 9px;border-radius:100px}
@@ -78,6 +82,7 @@
 <div class="bar">
   <div class="tabs" id="tabs"><button class="on" data-k="">전체</button><button data-k="지원사업">지원사업</button><button data-k="행사">행사</button></div>
   <select id="sido" aria-label="지역"></select>
+  <label class="only"><input type="checkbox" id="onlyFert"> 비료·토양 관련만 보기 <span id="nFert"></span></label>
   <label class="chk"><input type="checkbox" id="showDone"> 마감·끝난 것도 보기</label>
 </div>
 
@@ -99,19 +104,20 @@
     document.getElementById('nHot').textContent = live.filter(function (it) { return it.st.key === 'hot'; }).length;
     document.getElementById('nOpen').textContent = live.filter(function (it) { return it.kind === '지원사업' && (it.st.key === 'open' || it.st.key === 'hot'); }).length;
     document.getElementById('nEv').textContent = live.filter(function (it) { return it.kind === '행사'; }).length;
+    document.getElementById('nFert').textContent = live.filter(function (it) { return it.fert; }).length + '건';
     draw();
   });
   function draw() {
-    var all = document.getElementById('showDone').checked;
+    var all = document.getElementById('showDone').checked, only = document.getElementById('onlyFert').checked;
     var rows = D.items.filter(function (it) {
-      return (!kind || it.kind === kind) && (!sido || it.sido === sido || it.sido === '전국') && (all || it.st.key !== 'done');
+      return (!kind || it.kind === kind) && (!sido || it.sido === sido || it.sido === '전국') && (all || it.st.key !== 'done') && (!only || it.fert);
     });
     document.getElementById('list').innerHTML = rows.length ? rows.map(function (it) {
       var s = it.st;
-      return '<article class="card ' + s.key + '">' +
-        '<div class="top"><span class="kind">' + E(it.kind) + '</span><span class="pill p-' + s.key + '">' + s.label + '</span><span class="dd">' + E(s.d) + '</span></div>' +
+      return '<article class="card ' + s.key + (it.fert ? ' fert' : '') + '">' +
+        '<div class="top"><span class="kind">' + E(it.kind) + '</span><span class="pill p-' + s.key + '">' + s.label + '</span>' + (it.fert ? '<span class="fbadge">비료·토양 관련</span>' : '') + '<span class="dd">' + E(s.d) + '</span></div>' +
         '<h3>' + E(it.title) + '</h3><div class="area">📍 ' + E(it.area) + '</div>' +
-        '<p class="what">' + E(it.what) + '</p>' +
+        (it.fert ? '<p class="why">' + E(it.fert) + '</p>' : '') + '<p class="what">' + E(it.what) + '</p>' +
         '<dl><dt>' + (it.kind === '행사' ? '날짜' : '신청') + '</dt><dd>' + E(it.when) + '</dd><dt>' + (it.kind === '행사' ? '장소' : '신청처') + '</dt><dd>' + E(it.where) + '</dd>' + (it.who ? '<dt>대상</dt><dd>' + E(it.who) + '</dd>' : '') + '</dl>' +
         '<div class="foot">' + JW.srcBadge(it) + JW.srcLink(it) + '</div></article>';
     }).join('') : '<div class="empty">이 조건에 맞는 글이 아직 없습니다.</div>';
@@ -123,6 +129,7 @@
   });
   sel.addEventListener('change', function () { sido = sel.value; draw(); });
   document.getElementById('showDone').addEventListener('change', draw);
+  document.getElementById('onlyFert').addEventListener('change', draw);
 })();
 </script>
 </body>
