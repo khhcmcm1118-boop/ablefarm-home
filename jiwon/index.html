@@ -58,9 +58,13 @@
   .jw-s1{background:#e3f2e7;color:#2f7d4f}.jw-s2{background:#fbf0d6;color:#8a6514}.jw-s3{background:#eee;color:#666}
   .jw-go{font-size:13px;font-weight:700;text-decoration:none}
   .empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:40px 0}
+  .grp{grid-column:1/-1;margin:10px 0 0;font-size:20px;letter-spacing:-.01em}.grp span{font-size:14px;font-weight:700;color:var(--muted)}
+  .none{grid-column:1/-1;margin:0;background:#fff;border:1px dashed var(--line);border-radius:14px;padding:14px 16px;font-size:14.5px;line-height:1.55;color:var(--muted)}
+  select[hidden]{display:none}
   @media (max-width:980px){main{grid-template-columns:1fr 1fr}}
   @media (max-width:640px){header{padding:24px 16px 6px}h1{font-size:27px}.sum,.bar,.note{padding:0 16px}main{padding:0 16px 50px;grid-template-columns:1fr}
-    .sum{gap:8px}.sum div{padding:12px}.sum b{font-size:24px}.sum span{font-size:12px}.chk{margin-left:0}}
+    .sum{gap:8px}.sum div{padding:12px}.sum b{font-size:24px}.sum span{font-size:12px}.chk{margin-left:0}
+    .tabs{width:100%}.tabs button{flex:1}.bar select{flex:1 1 calc(50% - 5px);min-width:0}}
 </style>
 <script src="/ga.js"></script>
 </head>
@@ -81,7 +85,8 @@
 
 <div class="bar">
   <div class="tabs" id="tabs"><button class="on" data-k="">전체</button><button data-k="지원사업">지원사업</button><button data-k="행사">행사</button></div>
-  <select id="sido" aria-label="지역"></select>
+  <select id="sido" aria-label="시·도"></select>
+  <select id="gun" aria-label="시·군" hidden></select>
   <label class="only"><input type="checkbox" id="onlyFert"> 비료·토양 관련만 보기 <span id="nFert"></span></label>
   <label class="chk"><input type="checkbox" id="showDone"> 마감·끝난 것도 보기</label>
 </div>
@@ -93,10 +98,11 @@
 <script src="jiwon-core.js"></script>
 <script>
 (function () {
-  var E = JW.esc, D, kind = '', sido = '';
-  var sel = document.getElementById('sido');
+  var E = JW.esc, D, kind = '', sido = '', gun = '';
+  var sel = document.getElementById('sido'), gsel = document.getElementById('gun');
   JW.load().then(function (d) {
     D = d;
+    d.items.forEach(function (it) { it.at = places(it); });
     document.getElementById('stamp').textContent = '자료 확인 ' + d.checked + ' · 게시판 갱신 ' + d.updated;
     var have = {}; d.items.forEach(function (it) { have[it.sido] = (have[it.sido] || 0) + (it.st.key !== 'done' ? 1 : 0); });
     sel.innerHTML = '<option value="">모든 지역</option>' + JW.SIDO.filter(function (s) { return have[s]; }).map(function (s) { return '<option>' + s + '</option>'; }).join('');
@@ -107,27 +113,79 @@
     document.getElementById('nFert').textContent = live.filter(function (it) { return it.fert; }).length + '건';
     draw();
   });
+  // 도별 정식 시·군. 광역시·세종은 자료에 나온 구·군만 고를 수 있게 한다
+  var GUN = {
+    '경기': '가평군 고양시 과천시 광명시 광주시 구리시 군포시 김포시 남양주시 동두천시 부천시 성남시 수원시 시흥시 안산시 안성시 안양시 양주시 양평군 여주시 연천군 오산시 용인시 의왕시 의정부시 이천시 파주시 평택시 포천시 하남시 화성시',
+    '강원': '강릉시 고성군 동해시 삼척시 속초시 양구군 양양군 영월군 원주시 인제군 정선군 철원군 춘천시 태백시 평창군 홍천군 화천군 횡성군',
+    '충북': '괴산군 단양군 보은군 영동군 옥천군 음성군 제천시 증평군 진천군 청주시 충주시',
+    '충남': '계룡시 공주시 금산군 논산시 당진시 보령시 부여군 서산시 서천군 아산시 예산군 천안시 청양군 태안군 홍성군',
+    '전북': '고창군 군산시 김제시 남원시 무주군 부안군 순창군 완주군 익산시 임실군 장수군 전주시 정읍시 진안군',
+    '전남': '강진군 고흥군 곡성군 광양시 구례군 나주시 담양군 목포시 무안군 보성군 순천시 신안군 여수시 영광군 영암군 완도군 장성군 장흥군 진도군 함평군 해남군 화순군',
+    '경북': '경산시 경주시 고령군 구미시 김천시 문경시 봉화군 상주시 성주군 안동시 영덕군 영양군 영주시 영천시 예천군 울릉군 울진군 의성군 청도군 청송군 칠곡군 포항시',
+    '경남': '거제시 거창군 고성군 김해시 남해군 밀양시 사천시 산청군 양산시 의령군 진주시 창녕군 창원시 통영시 하동군 함안군 함양군 합천군',
+    '제주': '서귀포시 제주시'
+  };
+  function stem(n) { return n.length > 2 ? n.replace(/[시군구]$/, '') : n; }
+  // area 글에서 시·군을 찾는다. in = 대상 시·군(비면 시·도 전체), out = 「○○ 제외」로 적힌 시·군
+  function places(it) {
+    var out = [], word = /[\s·,()]+/;
+    var text = it.area.replace(/^\S+\s*/, '').replace(/\(([^)]*)제외\)/g, function (m, a) { out = a.split(word).filter(Boolean).map(stem); return ' '; });
+    var words = text.split(word).filter(Boolean), names = GUN[it.sido] && GUN[it.sido].split(' ');
+    var found = names ? names.filter(function (n) { return words.indexOf(n) >= 0 || words.indexOf(stem(n)) >= 0; })
+                      : words.filter(function (w) { return /^[가-힣]+[구군]$/.test(w); });
+    return { in: found, out: out };
+  }
+  // 고른 시·군에서 볼 글인지: 0 = 그 시·군, 1 = 시·도 전체, 2 = 전국, -1 = 다른 시·군
+  function reach(it, g) {
+    if (it.sido === '전국') return 2;
+    if (it.at.in.length) return it.at.in.indexOf(g) >= 0 ? 0 : -1;
+    return it.at.out.indexOf(stem(g)) >= 0 ? -1 : 1;
+  }
+  function fillGun(rows) {
+    var names = GUN[sido] ? GUN[sido].split(' ') : [];
+    if (sido && !names.length) D.items.forEach(function (it) { if (it.sido === sido) it.at.in.forEach(function (n) { if (names.indexOf(n) < 0) names.push(n); }); });
+    gsel.hidden = !names.length;
+    gsel.innerHTML = '<option value="">' + E(sido) + ' 전체</option>' + names.sort().map(function (n) {
+      var c = rows.filter(function (it) { return it.sido === sido && it.at.in.indexOf(n) >= 0; }).length;
+      return '<option value="' + E(n) + '">' + E(n) + (c ? ' (' + c + '건)' : '') + '</option>';
+    }).join('');
+    gsel.value = gun;
+  }
   function draw() {
     var all = document.getElementById('showDone').checked, only = document.getElementById('onlyFert').checked;
     var rows = D.items.filter(function (it) {
       return (!kind || it.kind === kind) && (!sido || it.sido === sido || it.sido === '전국') && (all || it.st.key !== 'done') && (!only || it.fert);
     });
-    document.getElementById('list').innerHTML = rows.length ? rows.map(function (it) {
-      var s = it.st;
-      return '<article class="card ' + s.key + (it.fert ? ' fert' : '') + '">' +
+    fillGun(rows);
+    var html = '';
+    if (gun) {
+      var shut = all ? 0 : D.items.filter(function (it) { return it.st.key === 'done' && (!kind || it.kind === kind) && (!only || it.fert) && it.sido === sido && it.at.in.indexOf(gun) >= 0; }).length;
+      var g = [[], [], []];
+      rows.forEach(function (it) { var r = reach(it, gun); if (r >= 0) g[r].push(it); });
+      html = [gun, sido + ' 공통', '전국 공통'].map(function (t, i) {
+        if (i && !g[i].length) return '';
+        return '<h2 class="grp">' + E(t) + ' <span>' + g[i].length + '건' + (i ? ' · 대상 지역은 원문 확인' : '') + '</span></h2>' + (g[i].length ? g[i].map(card).join('') :
+          '<p class="none">이 조건에 맞는 ' + E(gun) + ' 글은 ' + (shut ? '지금 없습니다. 마감·끝난 글 ' + shut + '건은 위의 「마감·끝난 것도 보기」를 켜면 보입니다.' : '아직 없습니다.') + (g[1].length + g[2].length ? ' 아래 글도 확인해 보세요.' : '') + '</p>');
+      }).join('');
+    } else html = rows.map(card).join('');
+    document.getElementById('list').innerHTML = html || '<div class="empty">이 조건에 맞는 글이 아직 없습니다.</div>';
+  }
+  function card(it) {
+    var s = it.st;
+    return '<article class="card ' + s.key + (it.fert ? ' fert' : '') + '">' +
         '<div class="top"><span class="kind">' + E(it.kind) + '</span><span class="pill p-' + s.key + '">' + s.label + '</span>' + (it.fert ? '<span class="fbadge">비료·토양 관련</span>' : '') + '<span class="dd">' + E(s.d) + '</span></div>' +
         '<h3>' + E(it.title) + '</h3><div class="area">📍 ' + E(it.area) + '</div>' +
         (it.fert ? '<p class="why">' + E(it.fert) + '</p>' : '') + '<p class="what">' + E(it.what) + '</p>' +
         '<dl><dt>' + (it.kind === '행사' ? '날짜' : '신청') + '</dt><dd>' + E(it.when) + '</dd><dt>' + (it.kind === '행사' ? '장소' : '신청처') + '</dt><dd>' + E(it.where) + '</dd>' + (it.who ? '<dt>대상</dt><dd>' + E(it.who) + '</dd>' : '') + '</dl>' +
         '<div class="foot">' + JW.srcBadge(it) + JW.srcLink(it) + '</div></article>';
-    }).join('') : '<div class="empty">이 조건에 맞는 글이 아직 없습니다.</div>';
   }
   document.getElementById('tabs').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     [].forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); });
     kind = b.getAttribute('data-k'); draw();
   });
-  sel.addEventListener('change', function () { sido = sel.value; draw(); });
+  sel.addEventListener('change', function () { sido = sel.value; gun = ''; draw(); });
+  gsel.addEventListener('change', function () { gun = gsel.value; draw(); });
   document.getElementById('showDone').addEventListener('change', draw);
   document.getElementById('onlyFert').addEventListener('change', draw);
 })();
