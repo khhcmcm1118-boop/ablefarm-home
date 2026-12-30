@@ -1737,6 +1737,23 @@ function checkDup(){
     : '<span class="muted">같은 이름은 없습니다.</span>';
 }
 
+/* 도별 정식 시군 (2026-12-30) — 「거래처」 탭에 도가 잘못 적힌 줄이 있어도 단추에 섞이지 않게 고정한다.
+   대전·세종은 충남, 부산·울산은 경남, 대구는 경북, 광주는 전남, 서울·인천은 경기에 둔다. */
+var SIGUN_LIST = {
+  '경기': '가평 고양 과천 광명 광주 구리 군포 김포 남양주 동두천 부천 서울 성남 수원 시흥 안산 안성 안양 양주 양평 여주 연천 오산 용인 의왕 의정부 이천 인천 파주 평택 포천 하남 화성',
+  '강원': '강릉 고성 동해 삼척 속초 양구 양양 영월 원주 인제 정선 철원 춘천 태백 평창 홍천 화천 횡성',
+  '충북': '괴산 단양 보은 영동 옥천 음성 제천 증평 진천 청주 충주',
+  '충남': '계룡 공주 금산 논산 당진 대전 보령 부여 서산 서천 세종 아산 예산 천안 청양 태안 홍성',
+  '전북': '고창 군산 김제 남원 무주 부안 순창 완주 익산 임실 장수 전주 정읍 진안',
+  '전남': '강진 고흥 곡성 광양 광주 구례 나주 담양 목포 무안 보성 순천 신안 여수 영광 영암 완도 장성 장흥 진도 함평 해남 화순',
+  '경북': '경산 경주 고령 구미 군위 김천 대구 문경 봉화 상주 성주 안동 영덕 영양 영주 영천 예천 울릉 울진 의성 청도 청송 칠곡 포항',
+  '경남': '거제 거창 고성 김해 남해 밀양 부산 사천 산청 양산 울산 의령 진주 창녕 창원 통영 하동 함안 함양 합천',
+  '제주': '서귀포 제주'
+};
+function sigunsOf(si, refs){
+  return SIGUN_LIST[si] ? SIGUN_LIST[si].split(' ') : ((refs.siguns || {})[si] || []);
+}
+
 function renderNcChips(){
   var refs = S.refs || { sidos: [], siguns: {} };
   $('#ncSido').innerHTML = (refs.sidos || []).map(function(s){
@@ -1746,9 +1763,9 @@ function renderNcChips(){
     b.addEventListener('click', function(){ S.ncSido = b.dataset.sido; renderNcChips(); });
   });
 
-  var guns = (refs.siguns || {})[S.ncSido] || [];
+  var guns = sigunsOf(S.ncSido, refs);
   var typed = $('#ncGun').value.trim();
-  var cand = guns.filter(function(g){ return !typed || g.indexOf(typed) !== -1; }).slice(0, 12);
+  var cand = guns.filter(function(g){ return !typed || g.indexOf(typed) !== -1; });
   $('#ncGunChips').innerHTML = cand.map(function(g){
     return '<button data-gun="' + esc(g) + '">' + esc(g) + '</button>';
   }).join('');
