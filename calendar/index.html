@@ -229,7 +229,9 @@
     <b>꼭 확인하세요</b>
     <ul>
       <li>중부(경기·충청) 기준입니다. 오이·토마토·수박·딸기는 시설(하우스), 참외는 성주 시설 촉성 기준이고, 다른 작물도 「한 해 재배력」 제목에 기준 작형을 적었습니다. 남부는 2~3주, 제주는 3~4주 빠릅니다.</li>
-      <li>임팩트과립은 토양검정에서 pH 6.5 미만(산성)으로 나온 밭에만 쓰고, 석회·다른 비료와 섞지 마세요.</li>
+      <li>적힌 양은 표준 사용량입니다. 지역·토질·시비 방식과 작물 상태에 따라 다르므로 상담 후 결정하세요.</li>
+      <li>임팩트과립은 토양검정에서 pH 6.5 미만(산성)으로 나온 밭에만 쓰고, 석회·화학비료·유기질비료와 섞지 마세요.</li>
+      <li>여기 나온 제품은 농약이 아닙니다. 병해충은 그 작물에 등록된 약제로 방제하세요.</li>
       <li>품종·날씨·재배 방식에 따라 시기가 달라질 수 있습니다.</li>
       <li>제품 라벨에 적힌 사용법이 우선입니다.</li>
     </ul>
@@ -248,16 +250,15 @@
 
 <dialog id="dlg"></dialog>
 
-<script src="cal-data.js?v=20261119"></script>
-<script src="cal-extra.js?v=20261119"></script>
-<script src="cal-media.js?v=20261119"></script>
+<script src="cal-data.js?v=20261231"></script>
+<script src="cal-extra.js?v=20261231"></script>
+<script src="cal-media.js?v=20261231"></script>
 <script>
 // 재배력 자료: cal-data.js(기본 11작물)·cal-extra.js(추가 31작물) — 상담봇·현장앱도 같은 파일을 읽는다
 // 제품 설명·영상: cal-media.js (현장앱 build.ps1 이 data/products.json·영상 목록에서 만든다)
 if (typeof CAL_EXTRA !== "undefined") Object.keys(CAL_EXTRA).forEach(function(k){ if (!CAL[k]) CAL[k] = CAL_EXTRA[k]; });
 if (typeof BASIS_EXTRA !== "undefined") Object.keys(BASIS_EXTRA).forEach(function(k){ if (!CAL_BASIS[k]) CAL_BASIS[k] = BASIS_EXTRA[k]; });
-// 사과는 기본 「사과·배」 재배력을 그대로 쓰고, 배는 따로 만든 재배력(cal-extra)으로 보여 준다 (2026-11-16)
-if (CAL["사과·배"] && !CAL["사과"]){ CAL["사과"] = CAL["사과·배"]; if (CAL_BASIS["사과·배"]) CAL_BASIS["사과"] = CAL_BASIS["사과·배"]; }
+// 사과·배는 서로 다른 재배력을 쓴다 — 사과는 cal-data, 배는 cal-extra (2026-12-31)
 var PI = typeof PROD_INFO !== "undefined" ? PROD_INFO : {};
 var VIDS = (typeof VIDEOS !== "undefined" ? VIDEOS : []).filter(function(v){ return !v.from || Date.now() >= Date.parse(v.from); });
 
