@@ -4548,7 +4548,8 @@ function runPhotoAI(){
         return;
       }
       // 토큰이 만료됐거나 끊긴 경우 — 다시 로그인부터
-      if(r && r.reason === 'login'){
+      /* 로그인을 끈 상태에서는 중계가 login 을 말해도 로그인 화면으로 보내지 않는다 (2026-12-31) */
+      if(r && r.reason === 'login' && loginNeeded()){
         clearToken();
         showLogin("로그인이 풀렸어요. 다시 들어와 주세요.");
         return;
@@ -7071,7 +7072,7 @@ textInput.addEventListener('keydown', (e)=>{
      'app'    홈 화면 앱으로 열었을 때만 받는다 (기기와 무관하게 홈페이지는 열려 있음)  ← 지금 설정
      'all'    누구나 받는다
      'none'   안 받는다 */
-const LOGIN_SCOPE = "app";   // 2026-11-18 사용자 지시 「로그인은 당분간 개방」 — 홈페이지(휴대폰 포함)는 누구나, 홈 화면 앱(직원용)만 로그인
+const LOGIN_SCOPE = "none";  // 2026-12-31 사용자 지시 「농박사는 로그인 창을 풀어」 — QR→설치→바로 쓰기. 2026-11-18 「홈 화면 앱(직원용)만 로그인」을 대체한다
 
 /* 홈 화면 앱(「에이블 농박사」)으로 연 것인가 */
 function isStandaloneApp(){
