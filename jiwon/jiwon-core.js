@@ -27,6 +27,8 @@
   function load() {
     return fetch('/data/jiwon.json?v=' + Date.now()).then(function (r) { return r.json(); }).then(function (d) {
       var t = kstToday();
+      // 입찰은 bids 에 따로 둔다 (농박사는 items 만 읽어 지원사업 답변에 섞이지 않는다)
+      (d.bids || []).forEach(function (b) { b.kind = '입찰'; d.items.push(b); });
       d.items.forEach(function (it) { it.st = status(it, t); it.sido = it.sido || '전국'; });
       // 기본 순서: 마감 임박 → 진행 중 행사 → 접수 중(마감 빠른 순) → 예정 → 끝난 것
       d.items.sort(function (a, b) { return a.st.rank - b.st.rank || (a.end < b.end ? -1 : a.end > b.end ? 1 : 0); });

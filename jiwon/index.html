@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>농업 지원사업·행사 — 시·군 지원사업 접수와 지역 농업 행사 | 에이블팜</title>
+<title>농업 지원사업·행사·입찰 — 시·군 지원사업 접수와 지역 농업 행사 | 에이블팜</title>
 <meta name="description" content="전국 시·군의 농업인 지원사업(유기질비료·유기농업자재 등) 접수 공고와 지역 농업 행사·교육을 마감이 가까운 순서로 모았습니다.">
 <link rel="canonical" href="https://www.ablefarm.co.kr/jiwon/">
 <meta property="og:type" content="website">
@@ -66,6 +66,8 @@
   @media (max-width:640px){header{padding:24px 16px 6px}h1{font-size:27px}.sum,.bar,.note{padding:0 16px}main{padding:0 16px 50px;grid-template-columns:1fr}
     .sum{gap:8px}.sum div{padding:12px}.sum b{font-size:24px}.sum span{font-size:12px}.chk{margin-left:0}
     .tabs{width:100%}.tabs button{flex:1}.bar select{flex:1 1 calc(50% - 5px);min-width:0}}
+  .tabs button{white-space:nowrap}
+  @media(max-width:600px){.tabs button{padding-left:6px;padding-right:6px}}
 </style>
 <script src="/ga.js"></script>
 </head>
@@ -74,8 +76,8 @@
 
 <header>
   <div class="eyebrow">SUPPORT · EVENTS</div>
-  <h1>농업 지원사업·행사</h1>
-  <p class="sub">전국 시·군의 농업인 지원사업 접수와 지역 농업 행사를 한곳에 모았습니다. 마감이 가까운 것부터 보여 드립니다.<br><span id="stamp"></span></p>
+  <h1>농업 지원사업·행사·입찰</h1>
+  <p class="sub">전국 시·군의 농업인 지원사업 접수와 지역 농업 행사, 비료·농자재 입찰 공고를 한곳에 모았습니다. 마감이 가까운 것부터 보여 드립니다.<br><span id="stamp"></span></p>
 </header>
 
 <section class="sum">
@@ -85,7 +87,7 @@
 </section>
 
 <div class="bar">
-  <div class="tabs" id="tabs"><button class="on" data-k="">전체</button><button data-k="지원사업">지원사업</button><button data-k="행사">행사</button></div>
+  <div class="tabs" id="tabs"><button class="on" data-k="">전체</button><button data-k="지원사업">지원사업</button><button data-k="행사">행사</button><button data-k="입찰">입찰</button></div>
   <select id="sido" aria-label="시·도"></select>
   <select id="gun" aria-label="시·군"><option value="">시·군 고르기</option></select>
   <label class="only"><input type="checkbox" id="onlyFert"> 비료·토양 관련만 보기 <span id="nFert"></span></label>
@@ -96,7 +98,7 @@
 
 <main id="list"></main>
 
-<script src="jiwon-core.js"></script>
+<script src="jiwon-core.js?v=1231"></script>
 <script>
 (function () {
   var E = JW.esc, D, kind = '', sido = '', gun = '';
@@ -180,6 +182,7 @@
           '<p class="none">이 조건에 맞는 ' + E(gun) + ' 글은 ' + (shut ? '지금 없습니다. 마감·끝난 글 ' + shut + '건은 위의 「마감·끝난 것도 보기」를 켜면 보입니다.' : '아직 없습니다.') + (g[1].length + g[2].length ? ' 아래 글도 확인해 보세요.' : '') + '</p>');
       }).join('');
     } else html = rows.map(card).join('');
+    if (kind === '입찰') html = '<p class="none">나라장터에 올라온 비료·토양개량제·농자재 관련 입찰 공고입니다. 참가 자격과 마감 시각은 꼭 원문에서 확인하세요. 지난 공고는 「마감·끝난 것도 보기」를 켜면 보입니다.</p>' + html;
     document.getElementById('list').innerHTML = html || '<div class="empty">이 조건에 맞는 글이 아직 없습니다.</div>';
   }
   function card(it) {
@@ -188,7 +191,7 @@
         '<div class="top"><span class="kind">' + E(it.kind) + '</span><span class="pill p-' + s.key + '">' + s.label + '</span>' + (it.fert ? '<span class="fbadge">비료·토양 관련</span>' : '') + '<span class="dd">' + E(s.d) + '</span></div>' +
         '<h3>' + E(it.title) + '</h3><div class="area">📍 ' + E(it.area) + '</div>' +
         (it.fert ? '<p class="why">' + E(it.fert) + '</p>' : '') + '<p class="what">' + E(it.what) + '</p>' +
-        '<dl><dt>' + (it.kind === '행사' ? '날짜' : '신청') + '</dt><dd>' + E(it.when) + '</dd><dt>' + (it.kind === '행사' ? '장소' : '신청처') + '</dt><dd>' + E(it.where) + '</dd>' + (it.who ? '<dt>대상</dt><dd>' + E(it.who) + '</dd>' : '') + '</dl>' +
+        '<dl><dt>' + (it.kind === '행사' ? '날짜' : it.kind === '입찰' ? '입찰' : '신청') + '</dt><dd>' + E(it.when) + '</dd><dt>' + (it.kind === '행사' ? '장소' : it.kind === '입찰' ? '발주처' : '신청처') + '</dt><dd>' + E(it.where) + '</dd>' + (it.who ? '<dt>' + (it.kind === '입찰' ? '자격' : '대상') + '</dt><dd>' + E(it.who) + '</dd>' : '') + '</dl>' +
         '<div class="foot">' + JW.srcBadge(it) + JW.srcLink(it) + '</div></article>';
   }
   document.getElementById('tabs').addEventListener('click', function (e) {
