@@ -32,6 +32,7 @@
   .tabs button{font:inherit;font-size:14.5px;font-weight:700;border:0;background:none;padding:8px 16px;border-radius:100px;color:var(--muted);cursor:pointer}
   .tabs button.on{background:var(--deep);color:#fff}
   select{font:inherit;font-size:14.5px;font-weight:700;padding:9px 14px;border-radius:100px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+  select:disabled{color:var(--muted);opacity:.6}
   .chk{font-size:14px;color:var(--muted);font-weight:600;display:flex;gap:6px;align-items:center;margin-left:auto}
   .note{max-width:1180px;margin:14px auto 0;padding:0 24px}
   .note p{margin:0;background:#fff8e6;border:1px solid #efdcaa;border-radius:14px;padding:11px 14px;font-size:13.5px;line-height:1.55;color:#5c4813}
@@ -86,7 +87,7 @@
 <div class="bar">
   <div class="tabs" id="tabs"><button class="on" data-k="">전체</button><button data-k="지원사업">지원사업</button><button data-k="행사">행사</button></div>
   <select id="sido" aria-label="시·도"></select>
-  <select id="gun" aria-label="시·군" hidden></select>
+  <select id="gun" aria-label="시·군"><option value="">시·군 고르기</option></select>
   <label class="only"><input type="checkbox" id="onlyFert"> 비료·토양 관련만 보기 <span id="nFert"></span></label>
   <label class="chk"><input type="checkbox" id="showDone"> 마감·끝난 것도 보기</label>
 </div>
@@ -141,15 +142,26 @@
     if (it.at.in.length) return it.at.in.indexOf(g) >= 0 ? 0 : -1;
     return it.at.out.indexOf(stem(g)) >= 0 ? -1 : 1;
   }
+  function guns(s) {
+    if (GUN[s]) return GUN[s].split(' ');
+    var names = [];
+    D.items.forEach(function (it) { if (it.sido === s) it.at.in.forEach(function (n) { if (names.indexOf(n) < 0) names.push(n); }); });
+    return names;
+  }
+  // 도를 고르지 않아도 시·군을 바로 고를 수 있게, 그때는 도별로 묶어 모두 보여 준다. 값은 「도|시·군」(고성군처럼 이름이 같은 곳 구분)
   function fillGun(rows) {
-    var names = GUN[sido] ? GUN[sido].split(' ') : [];
-    if (sido && !names.length) D.items.forEach(function (it) { if (it.sido === sido) it.at.in.forEach(function (n) { if (names.indexOf(n) < 0) names.push(n); }); });
-    gsel.hidden = !names.length;
-    gsel.innerHTML = '<option value="">' + E(sido) + ' 전체</option>' + names.sort().map(function (n) {
-      var c = rows.filter(function (it) { return it.sido === sido && it.at.in.indexOf(n) >= 0; }).length;
-      return '<option value="' + E(n) + '">' + E(n) + (c ? ' (' + c + '건)' : '') + '</option>';
-    }).join('');
-    gsel.value = gun;
+    function opts(s) {
+      return guns(s).sort().map(function (n) {
+        var c = rows.filter(function (it) { return it.sido === s && it.at.in.indexOf(n) >= 0; }).length;
+        return '<option value="' + E(s + '|' + n) + '">' + E(n) + (c ? ' (' + c + '건)' : '') + '</option>';
+      }).join('');
+    }
+    var none = sido && !guns(sido).length;
+    gsel.disabled = !!none;
+    gsel.innerHTML = none ? '<option value="">시·군 구분 없음</option>'
+      : sido ? '<option value="">' + E(sido) + ' 전체</option>' + opts(sido)
+      : '<option value="">시·군 고르기</option>' + [].map.call(sel.options, function (o) { return o.value; }).filter(function (s) { return s && guns(s).length; }).map(function (s) { return '<optgroup label="' + E(s) + '">' + opts(s) + '</optgroup>'; }).join('');
+    gsel.value = gun ? sido + '|' + gun : '';
   }
   function draw() {
     var all = document.getElementById('showDone').checked, only = document.getElementById('onlyFert').checked;
@@ -185,7 +197,7 @@
     kind = b.getAttribute('data-k'); draw();
   });
   sel.addEventListener('change', function () { sido = sel.value; gun = ''; draw(); });
-  gsel.addEventListener('change', function () { gun = gsel.value; draw(); });
+  gsel.addEventListener('change', function () { var v = gsel.value.split('|'); if (v[1]) { sido = v[0]; sel.value = sido; } gun = v[1] || ''; draw(); });
   document.getElementById('showDone').addEventListener('change', draw);
   document.getElementById('onlyFert').addEventListener('change', draw);
 })();
